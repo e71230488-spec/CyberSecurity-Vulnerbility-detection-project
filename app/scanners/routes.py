@@ -15,6 +15,7 @@ Handles website and source code vulnerability scanning workflows:
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Dict, Any, Tuple
 from flask import render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
@@ -339,3 +340,187 @@ def vuln_detail(vuln_id: int):
         kb=kb,
         risk_info=risk_info,
     )
+
+
+@scanners_bp.route("/history", methods=["GET"])
+@login_required
+def scan_history():
+    """
+    Search, filter, and paginate through past security audit records.
+    Supports query parameter filtering (target search 'q', 'scan_type', 'severity').
+    Strictly isolated to current user unless logged in as administrator.
+    """
+    query_str = request.args.get("q", "").strip()
+    scan_type = request.args.get("scan_type", "").strip()
+    severity = request.args.get("severity", "").strip()
+    page = request.args.get("page", 1, type=int)
+    per_page = 10
+
+    # Base query with RBAC ownership filtering
+    if current_user.is_admin:
+        base_query = Scan.query
+    else:
+        base_query = Scan.query.filter_by(user_id=current_user.id)
+
+    # 1. Keyword search on target URL or filename
+    if query_str:
+        base_query = base_query.filter(Scan.target.ilike(f"%{query_str}%"))
+
+    # 2. Filter by scan type (website vs source_code)
+    if scan_type in ("website", "source_code"):
+        base_query = base_query.filter(Scan.scan_type == scan_type)
+
+    # 3. Filter by qualitative severity rating
+    if severity in ("Critical Risk", "High Risk", "Moderate Risk", "Low Risk", "Hardened"):
+        base_query = base_query.filter(Scan.overall_severity == severity)
+
+    # Paginate results ordered newest to oldest
+    pagination = base_query.order_by(Scan.created_at.desc()).paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+
+    # Retrieve all user's scans for comparison selector
+    all_user_scans = (
+        Scan.query.order_by(Scan.created_at.desc()).all()
+        if current_user.is_admin
+        else Scan.query.filter_by(user_id=current_user.id).order_by(Scan.created_at.desc()).all()
+    )
+
+    return render_template(
+        "scanners/history.html",
+        scans=pagination.items,
+        pagination=pagination,
+        q=query_str,
+        scan_type=scan_type,
+        severity=severity,
+        all_user_scans=all_user_scans,
+    )
+
+
+@scanners_bp.route("/compare", methods=["GET", "POST"])
+@login_required
+def compare_scans():
+    """
+    Side-by-side comparative analysis between two security scans.
+    Calculates risk score delta, new vulnerabilities, resolved vulnerabilities,
+    and persistent flaws to measure security posture progression over time.
+    """
+    scan_a_id = request.values.get("scan_a", type=int)
+    scan_b_id = request.values.get("scan_b", type=int)
+
+    # Retrieve user's scans for dropdown selectors
+    available_scans = (
+        Scan.query.order_by(Scan.created_at.desc()).all()
+        if current_user.is_admin
+        else Scan.query.filter_by(user_id=current_user.id).order_by(Scan.created_at.desc()).all()
+    )
+
+    # If both scans are not selected, render the selector page
+    if not scan_a_id or not scan_b_id:
+        return render_template(
+            "scanners/compare.html",
+            available_scans=available_scans,
+            scan_a=None,
+            scan_b=None,
+        )
+
+    scan_a = db.session.get(Scan, scan_a_id)
+    scan_b = db.session.get(Scan, scan_b_id)
+
+    if not scan_a or not scan_b:
+        flash("One or both selected scans could not be located.", "danger")
+        return redirect(url_for("scanners.scan_history"))
+
+    # Strict IDOR ownership validation on both scans
+    if not current_user.is_admin:
+        if scan_a.user_id != current_user.id or scan_b.user_id != current_user.id:
+            abort(403)
+
+    # Ensure chronological order (A = baseline/earlier, B = comparison/later)
+    if scan_a.created_at > scan_b.created_at:
+        scan_a, scan_b = scan_b, scan_a
+
+    # Calculate Risk Score Delta
+    delta_risk = round(scan_b.risk_score - scan_a.risk_score, 1)
+
+    # Calculate Severity Distribution for both scans
+    def get_counts(scan_obj: Scan) -> Dict[str, int]:
+        counts = {"Critical": 0, "High": 0, "Medium": 0, "Low": 0}
+        for v in scan_obj.vulnerabilities.all():
+            sev = v.severity.capitalize()
+            counts[sev] = counts.get(sev, 0) + 1
+        return counts
+
+    counts_a = get_counts(scan_a)
+    counts_b = get_counts(scan_b)
+
+    # Vulnerability Differential Analysis (by signature: cwe_id + title)
+    vulns_a = {f"{v.cwe_id}:{v.title}": v for v in scan_a.vulnerabilities.all()}
+    vulns_b = {f"{v.cwe_id}:{v.title}": v for v in scan_b.vulnerabilities.all()}
+
+    new_keys = set(vulns_b.keys()) - set(vulns_a.keys())
+    resolved_keys = set(vulns_a.keys()) - set(vulns_b.keys())
+    persistent_keys = set(vulns_a.keys()).intersection(set(vulns_b.keys()))
+
+    new_vulns = [vulns_b[k] for k in new_keys]
+    resolved_vulns = [vulns_a[k] for k in resolved_keys]
+    persistent_vulns = [vulns_b[k] for k in persistent_keys]
+
+    return render_template(
+        "scanners/compare.html",
+        available_scans=available_scans,
+        scan_a=scan_a,
+        scan_b=scan_b,
+        delta_risk=delta_risk,
+        counts_a=counts_a,
+        counts_b=counts_b,
+        new_vulns=new_vulns,
+        resolved_vulns=resolved_vulns,
+        persistent_vulns=persistent_vulns,
+    )
+
+
+@scanners_bp.route("/delete/<int:scan_id>", methods=["POST"])
+@login_required
+def delete_scan(scan_id: int):
+    """
+    Safely delete a scan, all child findings, and any generated PDF reports.
+    Guarantees strict IDOR access control and logs non-repudiation audit trails.
+    """
+    scan = db.session.get(Scan, scan_id)
+    if not scan:
+        abort(404)
+
+    # Strict IDOR Access Control: Only owner or admin may delete
+    if scan.user_id != current_user.id and not current_user.is_admin:
+        abort(403)
+
+    target_desc = scan.target
+
+    # 1. Clean up associated PDF files from disk if generated
+    for report in scan.reports.all():
+        if report.file_path:
+            pdf_path = Path(report.file_path)
+            if pdf_path.exists():
+                try:
+                    pdf_path.unlink()
+                except Exception as e:
+                    print(f"[!] Warning: Failed to unlink report PDF {pdf_path}: {e}")
+
+    # 2. Delete Scan from database (cascades to Vulnerability and Report rows)
+    db.session.delete(scan)
+
+    # 3. Non-repudiation Audit Log
+    audit_entry = ActivityLog(
+        user_id=current_user.id,
+        action="SCAN_DELETED",
+        details=f"Deleted scan #{scan_id} for target '{target_desc[:80]}'.",
+        ip_address=request.remote_addr,
+        timestamp=datetime.now(timezone.utc),
+    )
+    db.session.add(audit_entry)
+    db.session.commit()
+
+    flash(f"Scan #{scan_id} ('{target_desc}') and associated findings were deleted successfully.", "success")
+    return redirect(url_for("scanners.scan_history"))
+

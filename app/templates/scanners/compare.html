@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}Comparative Scan Analysis{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-11">
+        <!-- Top Nav -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h2 class="fw-bold text-light mb-1 fs-3">
+                    <i class="bi bi-arrow-left-right text-cyan me-2"></i>Multi-Scan Comparative Analysis
+                </h2>
+                <p class="text-secondary small mb-0">
+                    Track security posture progression, verify remediation fixes, and detect newly introduced attack surface.
+                </p>
+            </div>
+            <a href="{{ url_for('scanners.scan_history') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Back to Scan History
+            </a>
+        </div>
+
+        <!-- Scan Selection Form -->
+        <div class="card card-cyber p-4 mb-4">
+            <h5 class="fw-bold text-light mb-3 fs-6">
+                <i class="bi bi-sliders text-cyan me-2"></i>Select Scans to Compare
+            </h5>
+            <form method="GET" action="{{ url_for('scanners.compare_scans') }}" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label text-secondary small fw-bold">Baseline Scan (Earlier Audit)</label>
+                    <select name="scan_a" class="form-select form-select-sm bg-dark border-secondary text-light" required>
+                        <option value="">-- Choose Baseline Scan --</option>
+                        {% for s in available_scans %}
+                            <option value="{{ s.id }}" {% if scan_a and scan_a.id == s.id %}selected{% endif %}>
+                                #{{ s.id }} - {{ s.target }} ({{ s.overall_severity }}, {{ s.created_at.strftime('%Y-%m-%d') }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-5">
+                    <label class="form-label text-secondary small fw-bold">Comparison Scan (Follow-Up Audit)</label>
+                    <select name="scan_b" class="form-select form-select-sm bg-dark border-secondary text-light" required>
+                        <option value="">-- Choose Comparison Scan --</option>
+                        {% for s in available_scans %}
+                            <option value="{{ s.id }}" {% if scan_b and scan_b.id == s.id %}selected{% endif %}>
+                                #{{ s.id }} - {{ s.target }} ({{ s.overall_severity }}, {{ s.created_at.strftime('%Y-%m-%d') }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-cyan btn-sm text-dark fw-bold w-100">
+                        <i class="bi bi-bar-chart-line-fill me-1"></i>Compare
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {% if scan_a and scan_b %}
+            <!-- Comparison Results Content -->
+
+            <!-- High-Level Delta Metric Banner -->
+            <div class="row g-4 mb-4">
+                <!-- Scan A Card -->
+                <div class="col-md-4">
+                    <div class="card card-cyber p-3 h-100 border-secondary">
+                        <div class="text-secondary small text-uppercase">Baseline Scan #{{ scan_a.id }}</div>
+                        <h4 class="fw-bold text-light mb-1 fs-5 text-truncate" title="{{ scan_a.target }}">{{ scan_a.target }}</h4>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <span class="badge badge-severity badge-{{ scan_a.overall_severity.split()[0] | lower }}">
+                                {{ scan_a.overall_severity }}
+                            </span>
+                            <span class="fs-4 font-monospace fw-bold text-light">{{ scan_a.risk_score }} <small class="fs-6 text-secondary">/10</small></span>
+                        </div>
+                        <div class="text-secondary small mt-2">
+                            Audited: {{ scan_a.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delta Indicator Card -->
+                <div class="col-md-4">
+                    <div class="card card-cyber p-3 h-100 text-center d-flex flex-column justify-content-center align-items-center">
+                        <div class="text-secondary small text-uppercase mb-1">Risk Score Delta</div>
+                        {% if delta_risk < 0 %}
+                            <div class="display-6 fw-bold text-success font-monospace mb-1">
+                                <i class="bi bi-arrow-down-circle-fill me-1"></i>{{ delta_risk }}
+                            </div>
+                            <span class="badge bg-success text-dark fw-bold px-3 py-1">
+                                <i class="bi bi-shield-check me-1"></i>Security Posture Improved
+                            </span>
+                        {% elif delta_risk > 0 %}
+                            <div class="display-6 fw-bold text-danger font-monospace mb-1">
+                                <i class="bi bi-arrow-up-circle-fill me-1"></i>+{{ delta_risk }}
+                            </div>
+                            <span class="badge bg-danger text-light fw-bold px-3 py-1">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Security Posture Degraded
+                            </span>
+                        {% else %}
+                            <div class="display-6 fw-bold text-cyan font-monospace mb-1">
+                                <i class="bi bi-dash-circle-fill me-1"></i>0.0
+                            </div>
+                            <span class="badge bg-dark border border-secondary text-secondary px-3 py-1">
+                                No Net Risk Change
+                            </span>
+                        {% endif %}
+                        <div class="text-secondary small mt-2">
+                            Resolved: <strong class="text-success">{{ resolved_vulns | length }}</strong> •
+                            New: <strong class="text-danger">{{ new_vulns | length }}</strong> •
+                            Persistent: <strong class="text-warning">{{ persistent_vulns | length }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scan B Card -->
+                <div class="col-md-4">
+                    <div class="card card-cyber p-3 h-100 border-secondary">
+                        <div class="text-secondary small text-uppercase">Comparison Scan #{{ scan_b.id }}</div>
+                        <h4 class="fw-bold text-light mb-1 fs-5 text-truncate" title="{{ scan_b.target }}">{{ scan_b.target }}</h4>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <span class="badge badge-severity badge-{{ scan_b.overall_severity.split()[0] | lower }}">
+                                {{ scan_b.overall_severity }}
+                            </span>
+                            <span class="fs-4 font-monospace fw-bold text-light">{{ scan_b.risk_score }} <small class="fs-6 text-secondary">/10</small></span>
+                        </div>
+                        <div class="text-secondary small mt-2">
+                            Audited: {{ scan_b.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Severity Distribution Comparison Table -->
+            <div class="card card-cyber p-4 mb-4">
+                <h5 class="fw-bold text-light mb-3 fs-6">
+                    <i class="bi bi-table text-cyan me-2"></i>Severity Distribution Differential
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-dark table-sm mb-0 align-middle text-center">
+                        <thead class="bg-darkest text-secondary small text-uppercase">
+                            <tr>
+                                <th class="text-start ps-3">Severity Level</th>
+                                <th>Scan #{{ scan_a.id }} (Baseline)</th>
+                                <th>Scan #{{ scan_b.id }} (Follow-Up)</th>
+                                <th>Net Change</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for sev in ['Critical', 'High', 'Medium', 'Low'] %}
+                                {% set count_a = counts_a.get(sev, 0) %}
+                                {% set count_b = counts_b.get(sev, 0) %}
+                                {% set diff = count_b - count_a %}
+                                <tr>
+                                    <td class="text-start ps-3">
+                                        <span class="badge badge-severity badge-{{ sev | lower }}">{{ sev }}</span>
+                                    </td>
+                                    <td class="font-monospace text-light">{{ count_a }}</td>
+                                    <td class="font-monospace text-light">{{ count_b }}</td>
+                                    <td>
+                                        {% if diff < 0 %}
+                                            <span class="badge bg-success text-dark font-monospace fw-bold">
+                                                {{ diff }} (Fixed)
+                                            </span>
+                                        {% elif diff > 0 %}
+                                            <span class="badge bg-danger text-light font-monospace fw-bold">
+                                                +{{ diff }} (Added)
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-dark border border-secondary text-secondary font-monospace">
+                                                0
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Detailed Vulnerability Deltas: Resolved, New, Persistent -->
+            <div class="row g-4 mb-4">
+                <!-- Resolved Vulnerabilities -->
+                <div class="col-lg-6">
+                    <div class="card card-cyber p-4 h-100 border-success">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold text-success mb-0 fs-6">
+                                <i class="bi bi-check-circle-fill me-2"></i>Resolved Security Flaws
+                            </h5>
+                            <span class="badge bg-success text-dark fw-bold">{{ resolved_vulns | length }} Fixed</span>
+                        </div>
+                        {% if resolved_vulns %}
+                            <ul class="list-group list-group-flush bg-transparent">
+                                {% for v in resolved_vulns %}
+                                    <li class="list-group-item bg-transparent text-light border-secondary small ps-0">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <strong class="text-light text-decoration-line-through">{{ v.title }}</strong>
+                                                <div class="text-secondary small font-monospace">{{ v.cwe_id }} • {{ v.category }}</div>
+                                            </div>
+                                            <span class="badge badge-severity badge-{{ v.severity | lower }} ms-2">
+                                                {{ v.severity }}
+                                            </span>
+                                        </div>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-secondary small mb-0">No previously identified vulnerabilities were resolved in this scan.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Newly Introduced Vulnerabilities -->
+                <div class="col-lg-6">
+                    <div class="card card-cyber p-4 h-100 border-danger">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold text-danger mb-0 fs-6">
+                                <i class="bi bi-exclamation-octagon-fill me-2"></i>Newly Introduced Vulnerabilities
+                            </h5>
+                            <span class="badge bg-danger text-light fw-bold">{{ new_vulns | length }} New</span>
+                        </div>
+                        {% if new_vulns %}
+                            <ul class="list-group list-group-flush bg-transparent">
+                                {% for v in new_vulns %}
+                                    <li class="list-group-item bg-transparent text-light border-secondary small ps-0">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <a href="{{ url_for('scanners.vuln_detail', vuln_id=v.id) }}" class="text-cyan text-decoration-none fw-bold">
+                                                    {{ v.title }}
+                                                </a>
+                                                <div class="text-secondary small font-monospace">{{ v.cwe_id }} • {{ v.category }}</div>
+                                            </div>
+                                            <span class="badge badge-severity badge-{{ v.severity | lower }} ms-2">
+                                                {{ v.severity }}
+                                            </span>
+                                        </div>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-success small mb-0">
+                                <i class="bi bi-shield-check me-1"></i>Clean run: Zero new security flaws were introduced.
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Persistent Vulnerabilities (if any) -->
+            {% if persistent_vulns %}
+                <div class="card card-cyber p-4 mb-4 border-warning">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-warning mb-0 fs-6">
+                            <i class="bi bi-hourglass-split me-2"></i>Persistent Unresolved Vulnerabilities
+                        </h5>
+                        <span class="badge bg-warning text-dark fw-bold">{{ persistent_vulns | length }} Still Active</span>
+                    </div>
+                    <div class="row g-2">
+                        {% for v in persistent_vulns %}
+                            <div class="col-md-6">
+                                <div class="p-2 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center small">
+                                    <div class="text-truncate me-2">
+                                        <a href="{{ url_for('scanners.vuln_detail', vuln_id=v.id) }}" class="text-light text-decoration-none">
+                                            {{ v.title }}
+                                        </a>
+                                        <div class="text-secondary small font-monospace">{{ v.cwe_id }}</div>
+                                    </div>
+                                    <span class="badge badge-severity badge-{{ v.severity | lower }}">{{ v.severity }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

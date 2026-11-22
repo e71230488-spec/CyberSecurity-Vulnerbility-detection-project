@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from sqlalchemy.pool import StaticPool
 
 # Define base directory of the project
 BASE_DIR = Path(__file__).resolve().parent
@@ -68,8 +69,12 @@ class TestingConfig(Config):
     SESSION_COOKIE_SECURE = False
     REMEMBER_COOKIE_SECURE = False
 
-    # Use in-memory SQLite database for fast, isolated test suites
+    # Use in-memory SQLite database with StaticPool for fast, isolated, persistent test suites
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "poolclass": StaticPool,
+        "connect_args": {"check_same_thread": False},
+    }
 
 
 class ProductionConfig(Config):

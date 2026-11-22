@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Generated Reports Archive{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-11">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h2 class="fw-bold text-light mb-1 fs-3">
+                    <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Executive Reports Archive
+                </h2>
+                <p class="text-secondary small mb-0">
+                    Historical repository of generated PDF security assessment reports and executive briefings.
+                </p>
+            </div>
+            <a href="{{ url_for('scanners.scan_history') }}" class="btn btn-outline-cyan btn-sm">
+                <i class="bi bi-clock-history me-1"></i>Scan History
+            </a>
+        </div>
+
+        <!-- Reports Table -->
+        <div class="card card-cyber p-0 mb-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0 align-middle">
+                    <thead class="bg-darkest text-secondary small text-uppercase">
+                        <tr>
+                            <th class="ps-4">Report ID</th>
+                            <th>Target Entity</th>
+                            <th>Scan Reference</th>
+                            <th>Threat Posture</th>
+                            <th>Compiled Timestamp</th>
+                            <th class="text-end pe-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="small">
+                        {% if reports %}
+                            {% for r in reports %}
+                                <tr>
+                                    <td class="ps-4 font-monospace text-cyan fw-bold">
+                                        #REP-{{ r.id }}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            {% if r.scan.scan_type == 'website' %}
+                                                <i class="bi bi-globe2 text-cyan"></i>
+                                            {% else %}
+                                                <i class="bi bi-file-earmark-code text-warning"></i>
+                                            {% endif %}
+                                            <span class="text-light fw-semibold text-truncate" style="max-width: 280px;" title="{{ r.scan.target }}">
+                                                {{ r.scan.target }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('scanners.scan_results', scan_id=r.scan_id) }}" class="text-cyan text-decoration-none font-monospace">
+                                            Scan #{{ r.scan_id }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-severity badge-{{ r.scan.overall_severity.split()[0] | lower }}">
+                                            {{ r.scan.overall_severity }} ({{ r.scan.risk_score }})
+                                        </span>
+                                    </td>
+                                    <td class="text-secondary font-monospace">
+                                        {{ r.generated_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <a href="{{ url_for('reporting.download_report', report_id=r.id) }}"
+                                           class="btn btn-outline-danger btn-sm fw-bold">
+                                            <i class="bi bi-download me-1"></i>Download PDF
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-secondary">
+                                    <i class="bi bi-file-earmark-x fs-1 d-block mb-2 text-secondary"></i>
+                                    No PDF reports have been generated yet.
+                                    <div class="mt-2">
+                                        <a href="{{ url_for('scanners.scan_history') }}" class="btn btn-cyan btn-sm text-dark fw-bold">
+                                            Generate Report from Scan History
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination and pagination.pages > 1 %}
+                <div class="d-flex justify-content-between align-items-center p-3 border-top border-secondary bg-darkest">
+                    <span class="text-secondary small">
+                        Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} total reports)
+                    </span>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                                <a class="page-link bg-dark border-secondary text-cyan"
+                                   href="{{ url_for('reporting.reports_history', page=pagination.prev_num) }}">
+                                    Previous
+                                </a>
+                            </li>
+                            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                                {% if p %}
+                                    <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                        <a class="page-link {% if p == pagination.page %}bg-cyan text-dark border-cyan fw-bold{% else %}bg-dark border-secondary text-light{% endif %}"
+                                           href="{{ url_for('reporting.reports_history', page=p) }}">
+                                            {{ p }}
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                                {% endif %}
+                            {% endfor %}
+                            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                                <a class="page-link bg-dark border-secondary text-cyan"
+                                   href="{{ url_for('reporting.reports_history', page=pagination.next_num) }}">
+                                    Next
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}
