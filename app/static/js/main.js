@@ -9,7 +9,195 @@
 
 document.addEventListener("DOMContentLoaded", function () {
     // -------------------------------------------------------------------------
-    // 1. Chart.js Severity Doughnut Chart
+    // 0a. Mockup-Accurate Vulnerability Donut Chart
+    // -------------------------------------------------------------------------
+    const mockupDonutCanvas = document.getElementById("mockupDonutChart");
+    if (mockupDonutCanvas && typeof Chart !== "undefined") {
+        try {
+            const rawData = mockupDonutCanvas.getAttribute("data-severity");
+            const severityStats = rawData ? JSON.parse(rawData) : {};
+
+            const critical = Number(severityStats.Critical) || 0;
+            const high = Number(severityStats.High) || 0;
+            const medium = Number(severityStats.Medium) || 0;
+            const low = Number(severityStats.Low) || 0;
+
+            const total = critical + high + medium + low;
+            const chartData = total > 0 ? [critical, high, medium, low] : [1, 1, 1, 1];
+            const bgColors = total > 0 
+                ? ["#ef4444", "#f97316", "#eab308", "#10b981"]
+                : ["#334155", "#1e293b", "#0f172a", "#1e293b"];
+
+            new Chart(mockupDonutCanvas, {
+                type: "doughnut",
+                data: {
+                    labels: ["Critical", "High", "Medium", "Low"],
+                    datasets: [
+                        {
+                            data: chartData,
+                            backgroundColor: bgColors,
+                            borderColor: "#0d1424",
+                            borderWidth: 3,
+                            hoverOffset: 6,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: total > 0,
+                            backgroundColor: "#080d1a",
+                            titleColor: "#f8fafc",
+                            bodyColor: "#94a3b8",
+                            borderColor: "rgba(255, 255, 255, 0.1)",
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                label: function (context) {
+                                    const val = context.raw || 0;
+                                    const pct = total > 0 ? ((val / total) * 100).toFixed(0) : 0;
+                                    return ` ${context.label}: ${val} (${pct}%)`;
+                                },
+                            },
+                        },
+                    },
+                    cutout: "75%",
+                },
+            });
+        } catch (err) {
+            console.error("SecureScan AI: Failed to initialize mockup donut chart", err);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 0b. Mockup-Accurate Scan Statistics Multi-Line Area Chart
+    // -------------------------------------------------------------------------
+    const scanStatsCanvas = document.getElementById("scanStatisticsAreaChart");
+    if (scanStatsCanvas && typeof Chart !== "undefined") {
+        try {
+            const rawJson = scanStatsCanvas.getAttribute("data-stats");
+            const statsData = rawJson ? JSON.parse(rawJson) : {};
+            const initialData = statsData.this_month || {
+                labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
+                website: [4, 6, 8, 7],
+                code: [1, 4, 6, 5],
+            };
+
+            const ctx = scanStatsCanvas.getContext("2d");
+
+            // Gradient fills
+            const blueGrad = ctx.createLinearGradient(0, 0, 0, 180);
+            blueGrad.addColorStop(0, "rgba(14, 165, 233, 0.35)");
+            blueGrad.addColorStop(1, "rgba(14, 165, 233, 0.0)");
+
+            const greenGrad = ctx.createLinearGradient(0, 0, 0, 180);
+            greenGrad.addColorStop(0, "rgba(16, 185, 129, 0.3)");
+            greenGrad.addColorStop(1, "rgba(16, 185, 129, 0.0)");
+
+            const areaChart = new Chart(scanStatsCanvas, {
+                type: "line",
+                data: {
+                    labels: initialData.labels,
+                    datasets: [
+                        {
+                            label: "Website Scans",
+                            data: initialData.website,
+                            borderColor: "#0ea5e9",
+                            backgroundColor: blueGrad,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: "#ffffff",
+                            pointBorderColor: "#0ea5e9",
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        },
+                        {
+                            label: "Code Analysis",
+                            data: initialData.code,
+                            borderColor: "#10b981",
+                            backgroundColor: greenGrad,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: "#ffffff",
+                            pointBorderColor: "#10b981",
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: "index",
+                        intersect: false,
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: "rgba(255, 255, 255, 0.05)",
+                            },
+                            ticks: {
+                                color: "#64748b",
+                                font: { size: 10 },
+                                stepSize: 2,
+                            },
+                        },
+                        x: {
+                            grid: {
+                                display: false,
+                            },
+                            ticks: {
+                                color: "#64748b",
+                                font: { size: 11 },
+                            },
+                        },
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: "#080d1a",
+                            titleColor: "#f8fafc",
+                            bodyColor: "#cbd5e1",
+                            borderColor: "rgba(255, 255, 255, 0.1)",
+                            borderWidth: 1,
+                            padding: 10,
+                        },
+                    },
+                },
+            });
+
+            // Timeframe toggle event listener
+            const toggleContainer = document.getElementById("statsTimeframeToggles");
+            if (toggleContainer) {
+                const buttons = toggleContainer.querySelectorAll(".timeframe-pill-btn");
+                buttons.forEach(btn => {
+                    btn.addEventListener("click", function () {
+                        buttons.forEach(b => b.classList.remove("active"));
+                        this.classList.add("active");
+                        const period = this.getAttribute("data-period");
+                        if (statsData[period]) {
+                            areaChart.data.labels = statsData[period].labels;
+                            areaChart.data.datasets[0].data = statsData[period].website;
+                            areaChart.data.datasets[1].data = statsData[period].code;
+                            areaChart.update();
+                        }
+                    });
+                });
+            }
+        } catch (err) {
+            console.error("SecureScan AI: Failed to initialize scan statistics area chart", err);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. Chart.js Severity Doughnut Chart (Legacy Support)
     // -------------------------------------------------------------------------
     const chartCanvas = document.getElementById("severityDoughnutChart");
 
