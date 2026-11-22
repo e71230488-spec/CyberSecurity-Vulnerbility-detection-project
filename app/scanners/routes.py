@@ -4,9 +4,10 @@ SecureScan AI - Scanner Controller Routes
 Handles website and source code vulnerability scanning workflows:
 1. Target input and legal authorization confirmation.
 2. Invocation of passive web scanner and SAST AST engines.
-3. Database persistence of Scan and Vulnerability models.
-4. ActivityLog forensic provenance tracking.
-5. Ownership-protected scan results and vulnerability detail views.
+3. Secure file upload sandboxing and guaranteed cleanup.
+4. Database persistence of Scan and Vulnerability models.
+5. ActivityLog forensic provenance tracking.
+6. Ownership-protected scan results and vulnerability detail views.
 """
 
 from datetime import datetime, timezone
@@ -20,6 +21,7 @@ from app.scanners import scanners_bp
 from app.scanners.forms import WebsiteScanForm, SourceCodeScanForm
 from app.scanners.web_scanner import WebSecurityScanner
 from app.scanners.code_scanner import CodeSecurityScanner
+from app.scanners.file_security import validate_file_upload, secure_upload_sandbox
 
 
 @scanners_bp.route("/", methods=["GET"])
@@ -114,38 +116,37 @@ def website_scan():
 @login_required
 def code_scan():
     """
-    Initiate Static Application Security Testing (SAST) on Python source code.
-    Supports direct code snippet analysis or uploaded .py files.
+    Initiate Static Application Security Testing (SAST) on source files or snippets.
+    Enforces upload sanitization, deep binary checks, and guaranteed file teardown.
     """
     form = SourceCodeScanForm()
 
     if form.validate_on_submit():
-        code_content = None
         target_name = form.target_name.data.strip() if form.target_name.data else None
 
-        # 1. Process File Upload (if provided)
+        # 1. Process File Upload (if supplied)
         if form.code_file.data and form.code_file.data.filename:
-            safe_name = secure_filename(form.code_file.data.filename)
-            target_name = target_name or safe_name
-            try:
-                code_content = form.code_file.data.read().decode("utf-8", errors="replace")
-            except Exception as e:
-                flash(f"Failed to read uploaded file: {str(e)}", "danger")
+            is_valid_file, file_err, meta = validate_file_upload(form.code_file.data)
+            if not is_valid_file:
+                flash(f"Upload Security Rejection: {file_err}", "danger")
                 return render_template("scanners/code_scan.html", form=form)
+
+            # Isolated ephemeral execution with guaranteed cleanup in finally:
+            with secure_upload_sandbox(form.code_file.data) as (temp_path, orig_name, _):
+                resolved_target = target_name or orig_name
+                scanner = CodeSecurityScanner(file_path=temp_path, target_name=resolved_target)
+                results = scanner.audit()
         else:
             # 2. Process Code Snippet
-            code_content = form.code_snippet.data
-            target_name = target_name or "Python Code Snippet"
-
-        # 3. Execute SAST Engine
-        scanner = CodeSecurityScanner(code_content=code_content, target_name=target_name)
-        results = scanner.audit()
+            resolved_target = target_name or "Source Code Snippet"
+            scanner = CodeSecurityScanner(code_content=form.code_snippet.data, target_name=resolved_target)
+            results = scanner.audit()
 
         if results["status"] == "failed":
             flash(f"SAST Analysis Failed: {results.get('error', 'Unknown analyzer error.')}", "danger")
             return render_template("scanners/code_scan.html", form=form)
 
-        # 4. Persist Scan Model
+        # 3. Persist Scan Model
         scan = Scan(
             user_id=current_user.id,
             scan_type="source_code",
@@ -159,7 +160,7 @@ def code_scan():
         db.session.add(scan)
         db.session.flush()
 
-        # 5. Persist Detected Vulnerabilities
+        # 4. Persist Detected Vulnerabilities
         for item in results["vulnerabilities"]:
             vuln = Vulnerability(
                 scan_id=scan.id,
@@ -177,7 +178,7 @@ def code_scan():
             )
             db.session.add(vuln)
 
-        # 6. Audit Logging
+        # 5. Audit Logging
         audit_entry = ActivityLog(
             user_id=current_user.id,
             action="CODE_SCAN",

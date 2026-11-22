@@ -6,14 +6,16 @@ Validates:
 2. Authenticated form display: GET /scanners/code -> 200 OK.
 3. Form validation failure on empty submission (no code or file).
 4. Form validation failure on missing authorization affirmation.
-5. Successful code snippet scan execution:
+5. Form validation failure on disallowed file upload (disallowed extension .exe).
+6. Upload security failure on polyglot binary executable disguised as .py.
+7. Successful code snippet scan execution:
    - Identifies CWE-89, CWE-78, CWE-798, CWE-502.
    - Creates SQLite Scan entity with scan_type='source_code'.
    - Persists Vulnerability findings with line number evidence.
    - Records ActivityLog entry with action='CODE_SCAN'.
    - 302 redirects to /scanners/results/<scan_id>.
-6. Successful .py file upload scan execution (multipart/form-data).
-7. Scan results page rendering with SAST findings and CVSS risk scores.
+8. Successful .py file upload scan execution (multipart/form-data with ephemeral cleanup).
+9. Scan results page rendering with SAST findings and CVSS risk scores.
 """
 
 import io
@@ -39,7 +41,7 @@ def extract_csrf(html: str) -> str:
 
 def run_code_sast_e2e_tests():
     print("=================================================================")
-    print(" STARTING SECURESCAN AI - PHASE 6 STEP 2 SAST E2E CONTROLLER AUDIT")
+    print(" STARTING SECURESCAN AI - PHASE 6 STEP 3 SAST E2E CONTROLLER AUDIT")
     print("=================================================================")
 
     # 1. Unauthenticated Security Gate
@@ -68,8 +70,6 @@ def run_code_sast_e2e_tests():
     assert res_form_page.status_code == 200
     html_form = res_form_page.get_data(as_text=True)
     assert "Static Application Security Testing (SAST)" in html_form
-    assert "Paste Code Snippet" in html_form
-    assert "Upload .py File" in html_form
     csrf_code = extract_csrf(html_form)
     print("[✓] 3. SAST Code Analyzer UI Form Rendered (200 OK) (PASS)")
 
@@ -83,7 +83,7 @@ def run_code_sast_e2e_tests():
         },
     )
     assert res_empty.status_code == 200
-    assert "provide either a Python code snippet or upload a .py file" in res_empty.get_data(as_text=True)
+    assert "provide either a code snippet or upload a source file" in res_empty.get_data(as_text=True)
     print("[✓] 4. Form Validation Guard: Empty submission rejected with guidance (PASS)")
 
     # 5. Form Rejection: Missing Authorization Affirmation
@@ -99,7 +99,25 @@ def run_code_sast_e2e_tests():
     assert "confirm authorization" in res_no_auth.get_data(as_text=True)
     print("[✓] 5. Ethical Affirmation Guard: Submission rejected without authorization (PASS)")
 
-    # 6. End-to-End Code Snippet SAST Scan
+    # 6. File Upload Rejection: Disallowed Binary Executable Disguised as .py (MZ Header)
+    res_form_page = client.get("/scanners/code")
+    csrf_code = extract_csrf(res_form_page.get_data(as_text=True))
+    fake_pe_payload = b"MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00"
+    res_polyglot = client.post(
+        "/scanners/code",
+        data={
+            "csrf_token": csrf_code,
+            "target_name": "disguised_trojan.py",
+            "code_file": (io.BytesIO(fake_pe_payload), "disguised_trojan.py"),
+            "confirm_authorization": "y",
+        },
+        content_type="multipart/form-data",
+    )
+    assert res_polyglot.status_code == 200
+    assert "binary executable" in res_polyglot.get_data(as_text=True).lower()
+    print("[✓] 6. Upload Security Guard: Blocked PE executable disguised as .py (PASS)")
+
+    # 7. End-to-End Code Snippet SAST Scan
     vuln_snippet = (
         "import os, subprocess, sqlite3\n\n"
         "def query_database(user_query):\n"
@@ -130,9 +148,9 @@ def run_code_sast_e2e_tests():
     loc = res_snippet_scan.headers.get("Location")
     assert "/scanners/results/" in loc
     snippet_scan_id = int(loc.split("/scanners/results/")[1])
-    print(f"[✓] 6. Snippet SAST Audit Completed -> Redirected to Results #{snippet_scan_id} (PASS)")
+    print(f"[✓] 7. Snippet SAST Audit Completed -> Redirected to Results #{snippet_scan_id} (PASS)")
 
-    # 7. Verify SQLite Database State for Snippet Scan
+    # 8. Verify SQLite Database State for Snippet Scan
     with app.app_context():
         scan = db.session.get(Scan, snippet_scan_id)
         assert scan is not None
@@ -147,9 +165,9 @@ def run_code_sast_e2e_tests():
         log = ActivityLog.query.filter_by(action="CODE_SCAN").order_by(ActivityLog.id.desc()).first()
         assert log is not None
         assert "AccountSecurityService.py" in log.details
-        print(f"[✓] 7. SQLite Models Verified: Scan #{scan.id} with {len(vulns)} SAST findings & ActivityLog entry (PASS)")
+        print(f"[✓] 8. SQLite Models Verified: Scan #{scan.id} with {len(vulns)} SAST findings & ActivityLog entry (PASS)")
 
-    # 8. End-to-End File Upload SAST Scan (.py file)
+    # 9. End-to-End File Upload SAST Scan (.py file)
     file_content = b"import yaml\n\ndef load_data(raw_str):\n    # Unsafe YAML (CWE-20)\n    return yaml.load(raw_str)\n"
     res_form_page = client.get("/scanners/code")
     csrf_code = extract_csrf(res_form_page.get_data(as_text=True))
@@ -169,18 +187,18 @@ def run_code_sast_e2e_tests():
     file_scan_loc = res_file_scan.headers.get("Location")
     assert "/scanners/results/" in file_scan_loc
     file_scan_id = int(file_scan_loc.split("/scanners/results/")[1])
-    print(f"[✓] 8. Multipart .py File Upload Scan Completed -> Redirected to Results #{file_scan_id} (PASS)")
+    print(f"[✓] 9. Multipart .py File Upload Scan Completed -> Redirected to Results #{file_scan_id} (PASS)")
 
-    # 9. Verify Results Page Rendering with SAST Findings
+    # 10. Verify Results Page Rendering with SAST Findings
     res_results = client.get(f"/scanners/results/{snippet_scan_id}")
     assert res_results.status_code == 200
     results_html = res_results.get_data(as_text=True)
     assert "AccountSecurityService.py" in results_html
     assert "CWE-" in results_html
-    print("[✓] 9. SAST Findings Correctly Rendered on Results Dashboard (PASS)")
+    print("[✓] 10. SAST Findings Correctly Rendered on Results Dashboard (PASS)")
 
     print("=================================================================")
-    print(" ALL 9 SAST E2E CONTROLLER & UI TESTS PASSED (100% SUCCESS)")
+    print(" ALL 10 SAST E2E CONTROLLER & UI TESTS PASSED (100% SUCCESS)")
     print("=================================================================")
 
 

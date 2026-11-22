@@ -11,6 +11,8 @@ from wtforms import StringField, TextAreaField, BooleanField, SubmitField
 from wtforms.validators import DataRequired, Length, Optional
 from app.scanners.validators import SafeTargetURL
 
+ALLOWED_CODE_EXTENSIONS = ["py", "js", "html", "php", "sql", "env", "json", "yml", "yaml"]
+
 
 class WebsiteScanForm(FlaskForm):
     """
@@ -45,7 +47,7 @@ class WebsiteScanForm(FlaskForm):
 class SourceCodeScanForm(FlaskForm):
     """
     Static Application Security Testing (SAST) initiation form.
-    Supports either direct Python snippet input or .py file upload.
+    Supports either direct source code snippet input or source file upload.
     """
 
     target_name = StringField(
@@ -55,35 +57,43 @@ class SourceCodeScanForm(FlaskForm):
             Length(max=100, message="Identifier must not exceed 100 characters."),
         ],
         render_kw={
-            "placeholder": "e.g., AuthController.py or PaymentMicroservice",
+            "placeholder": "e.g., AuthController.py, client.js, or PaymentMicroservice",
             "class": "form-control bg-dark border-secondary text-light",
             "autocomplete": "off",
         },
     )
 
     code_snippet = TextAreaField(
-        "Python Source Code Snippet",
+        "Source Code Snippet",
         validators=[
             Optional(),
             Length(max=100000, message="Code snippet exceeds maximum limit of 100,000 characters."),
         ],
         render_kw={
             "rows": 12,
-            "placeholder": "Paste Python source code here...\n\nimport os, subprocess\n\ndef execute_command(user_param):\n    subprocess.call(user_param, shell=True)",
+            "placeholder": (
+                "Paste source code here (Python, JS, HTML, PHP, SQL, ENV, etc.)...\n\n"
+                "import os, subprocess\n"
+                "def execute_command(user_param):\n"
+                "    subprocess.call(user_param, shell=True)"
+            ),
             "class": "form-control bg-dark border-secondary text-light font-monospace small",
             "spellcheck": "false",
         },
     )
 
     code_file = FileField(
-        "Upload Python Source File (.py)",
+        "Upload Source File (.py, .js, .html, .php, .sql, .env, .json, .yml, .yaml)",
         validators=[
             Optional(),
-            FileAllowed(["py"], "Only Python (.py) source files are supported for static analysis."),
+            FileAllowed(
+                ALLOWED_CODE_EXTENSIONS,
+                f"Supported file extensions: {', '.join(ALLOWED_CODE_EXTENSIONS)}",
+            ),
         ],
         render_kw={
             "class": "form-control bg-dark border-secondary text-light",
-            "accept": ".py",
+            "accept": ".py,.js,.html,.php,.sql,.env,.json,.yml,.yaml",
         },
     )
 
@@ -106,7 +116,7 @@ class SourceCodeScanForm(FlaskForm):
         has_file = bool(self.code_file.data and hasattr(self.code_file.data, "filename") and self.code_file.data.filename)
 
         if not has_snippet and not has_file:
-            self.code_snippet.errors.append("You must provide either a Python code snippet or upload a .py file.")
+            self.code_snippet.errors.append("You must provide either a code snippet or upload a source file.")
             return False
 
         return True
