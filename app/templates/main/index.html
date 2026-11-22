@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Cybersecurity Vulnerability Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-gradient rounded-4 border border-secondary p-5 mb-5 text-center position-relative overflow-hidden">
+    <div class="row justify-content-center position-relative" style="z-index: 2;">
+        <div class="col-lg-9">
+            <span class="badge bg-dark border border-cyan text-cyan text-uppercase px-3 py-2 rounded-pill small mb-3">
+                <i class="bi bi-shield-fill-check me-1"></i>Next-Gen DevSecOps Platform
+            </span>
+            <h1 class="display-5 fw-bold text-light mb-3">
+                Intelligent Vulnerability Detection & <span class="text-gradient">ML Risk Classification</span>
+            </h1>
+            <p class="lead text-secondary mb-4">
+                SecureScan AI delivers automated HTTP header security auditing, AST-based static source code analysis (Bandit), and machine learning risk prediction in a unified, normalized operations console.
+            </p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('scanners.dashboard') }}" class="btn btn-info text-dark fw-bold btn-lg px-4 shadow">
+                    <i class="bi bi-radar me-2"></i>Launch Security Scanner
+                </a>
+                <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-person-circle me-2"></i>View Profile
+                </a>
+                {% else %}
+                <a href="{{ url_for('auth.register') }}" class="btn btn-info text-dark fw-bold btn-lg px-4 shadow">
+                    <i class="bi bi-person-plus-fill me-2"></i>Create Analyst Account
+                </a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Console
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Core Scanner Architecture Capabilities -->
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <h3 class="fw-bold text-light">Core Auditing Capabilities</h3>
+        <p class="text-secondary small">Comprehensive defensive security tools engineered for automated vulnerability discovery</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Feature 1: Web Target Scanner -->
+        <div class="col-md-4">
+            <div class="card card-cyber card-cyber-hover h-100 p-4">
+                <div class="bg-dark rounded p-3 d-inline-block border border-secondary mb-3" style="width: fit-content;">
+                    <i class="bi bi-globe2 text-cyan fs-2"></i>
+                </div>
+                <h5 class="fw-bold text-light">Web Target Security Auditor</h5>
+                <p class="text-secondary small mb-3">
+                    Probes public targets for missing or misconfigured security headers: HSTS, Content Security Policy (CSP), X-Frame-Options (Clickjacking defense), and cookie attribute flags.
+                </p>
+                <div class="mt-auto">
+                    <span class="badge badge-severity badge-info"><i class="bi bi-check2"></i>OWASP A05 Aligned</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature 2: Static Code Analyzer -->
+        <div class="col-md-4">
+            <div class="card card-cyber card-cyber-hover h-100 p-4">
+                <div class="bg-dark rounded p-3 d-inline-block border border-secondary mb-3" style="width: fit-content;">
+                    <i class="bi bi-file-earmark-code-fill text-warning fs-2"></i>
+                </div>
+                <h5 class="fw-bold text-light">Static Code Analysis (SAST)</h5>
+                <p class="text-secondary small mb-3">
+                    Leverages AST-level Python code inspection (Bandit) to detect SQL Injections (CWE-89), OS Command Execution (CWE-78), and hardcoded cryptographic credentials (CWE-798).
+                </p>
+                <div class="mt-auto">
+                    <span class="badge badge-severity badge-critical"><i class="bi bi-shield-slash"></i>CWE Mapped</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature 3: Machine Learning Engine -->
+        <div class="col-md-4">
+            <div class="card card-cyber card-cyber-hover h-100 p-4">
+                <div class="bg-dark rounded p-3 d-inline-block border border-secondary mb-3" style="width: fit-content;">
+                    <i class="bi bi-cpu-fill text-info fs-2"></i>
+                </div>
+                <h5 class="fw-bold text-light">ML Vulnerability Classifier</h5>
+                <p class="text-secondary small mb-3">
+                    Pre-trained Scikit-Learn models analyze code pattern vectors to predict risk classifications, evaluate false-positive probability, and assign actionable confidence scores.
+                </p>
+                <div class="mt-auto">
+                    <span class="badge badge-severity badge-low"><i class="bi bi-graph-up"></i>AI/ML Powered</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Compliance & Specifications Bar -->
+<section class="card card-cyber p-4">
+    <div class="row text-center g-3 align-items-center">
+        <div class="col-6 col-md-3 border-end border-secondary">
+            <div class="fw-bold text-light fs-4">OWASP</div>
+            <div class="text-secondary small">Top 10 Benchmark</div>
+        </div>
+        <div class="col-6 col-md-3 border-end-md border-secondary">
+            <div class="fw-bold text-cyan fs-4">CVSS v3</div>
+            <div class="text-secondary small">Risk Scoring Metric</div>
+        </div>
+        <div class="col-6 col-md-3 border-end border-secondary mt-3 mt-md-0">
+            <div class="fw-bold text-light fs-4">CWE/CVE</div>
+            <div class="text-secondary small">Vulnerability Standards</div>
+        </div>
+        <div class="col-6 col-md-3 mt-3 mt-md-0">
+            <div class="fw-bold text-success fs-4">ISO 27001</div>
+            <div class="text-secondary small">Audit Trail Provenance</div>
+        </div>
+    </div>
+</section>
+{% endblock %}

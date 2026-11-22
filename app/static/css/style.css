@@ -1,0 +1,342 @@
+/* ==============================================================================
+   SECURESCAN AI - CYBERSECURITY OPERATIONS DESIGN SYSTEM
+   Palette: Dark Navy (#0a0f1c), Charcoal (#111827), Slate Card (#1e293b)
+   Accents: Neon Cyan (#06b6d4), Electric Blue (#3b82f6), Alert Red (#ef4444)
+   ============================================================================== */
+
+:root {
+    --bg-darkest: #0a0f1c;
+    --bg-sidebar: #0e1526;
+    --bg-card: #162032;
+    --bg-card-hover: #1e2c44;
+    --bg-input: #0f172a;
+    
+    --border-subtle: #1e293b;
+    --border-highlight: #334155;
+    --border-cyan: rgba(6, 182, 212, 0.4);
+
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --accent-cyan: #06b6d4;
+    --accent-blue: #3b82f6;
+    --cyan-glow: 0 0 15px rgba(6, 182, 212, 0.25);
+    
+    /* CVSS v3 Severity Palette */
+    --severity-critical: #ef4444;
+    --severity-critical-bg: rgba(239, 68, 68, 0.15);
+    --severity-high: #f97316;
+    --severity-high-bg: rgba(249, 115, 22, 0.15);
+    --severity-medium: #eab308;
+    --severity-medium-bg: rgba(234, 179, 8, 0.15);
+    --severity-low: #10b981;
+    --severity-low-bg: rgba(16, 185, 129, 0.15);
+    --severity-info: #38bdf8;
+    --severity-info-bg: rgba(56, 189, 248, 0.15);
+}
+
+/* Base Body Styles */
+body {
+    background-color: var(--bg-darkest);
+    color: var(--text-primary);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-darkest);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border-highlight);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-cyan);
+}
+
+/* Master Layout Grid */
+.app-wrapper {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* Left Sidebar Navigation */
+.sidebar {
+    width: 260px;
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+    z-index: 1000;
+}
+
+.sidebar-brand {
+    padding: 1.25rem 1.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--accent-cyan) !important;
+    text-decoration: none;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-nav {
+    padding: 1rem 0.75rem;
+    flex-grow: 1;
+}
+
+.sidebar-category {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    padding: 0.75rem 0.75rem 0.25rem;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    padding: 0.65rem 0.85rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    font-size: 0.9rem;
+    margin-bottom: 0.25rem;
+    transition: all 0.2s ease;
+}
+
+.sidebar-link i {
+    font-size: 1.1rem;
+    margin-right: 0.75rem;
+    width: 20px;
+    text-align: center;
+}
+
+.sidebar-link:hover {
+    color: var(--text-primary);
+    background-color: rgba(255, 255, 255, 0.05);
+    transform: translateX(3px);
+}
+
+.sidebar-link.active {
+    color: #ffffff;
+    background: linear-gradient(90deg, rgba(6, 182, 212, 0.25) 0%, rgba(59, 130, 246, 0.15) 100%);
+    border-left: 3px solid var(--accent-cyan);
+    font-weight: 600;
+}
+
+/* Main Content Wrapper */
+.content-area {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background-color: var(--bg-darkest);
+}
+
+/* Top Navbar */
+.topbar {
+    background-color: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Cards & Surface Components */
+.card-cyber {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card-cyber:hover {
+    border-color: var(--border-highlight);
+}
+
+.card-cyber-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.6);
+    border-color: var(--border-cyan);
+}
+
+/* Dashboard KPI Metric Cards */
+.kpi-card {
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--border-highlight);
+}
+
+.kpi-card.kpi-total::after { background: var(--accent-cyan); }
+.kpi-card.kpi-critical::after { background: var(--severity-critical); }
+.kpi-card.kpi-high::after { background: var(--severity-high); }
+.kpi-card.kpi-medium::after { background: var(--severity-medium); }
+.kpi-card.kpi-low::after { background: var(--severity-low); }
+
+.kpi-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+.kpi-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+}
+
+.kpi-icon {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1rem;
+    font-size: 2.25rem;
+    opacity: 0.15;
+}
+
+/* Severity Badges (Pills) */
+.badge-severity {
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.badge-critical {
+    color: #fca5a5;
+    background-color: var(--severity-critical-bg);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.badge-high {
+    color: #fdba74;
+    background-color: var(--severity-high-bg);
+    border: 1px solid rgba(249, 115, 22, 0.4);
+}
+
+.badge-medium {
+    color: #fde047;
+    background-color: var(--severity-medium-bg);
+    border: 1px solid rgba(234, 179, 8, 0.4);
+}
+
+.badge-low {
+    color: #86efac;
+    background-color: var(--severity-low-bg);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.badge-info {
+    color: #7dd3fc;
+    background-color: var(--severity-info-bg);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+/* Cyber Form Inputs */
+.form-cyber {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-highlight);
+    color: var(--text-primary);
+    border-radius: 0.5rem;
+    padding: 0.65rem 0.85rem;
+}
+
+.form-cyber:focus {
+    background-color: var(--bg-input);
+    border-color: var(--accent-cyan);
+    color: #ffffff;
+    box-shadow: 0 0 0 0.25rem rgba(6, 182, 212, 0.2);
+    outline: none;
+}
+
+/* Cyber Tables */
+.table-cyber {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text-primary);
+    --bs-table-border-color: var(--border-subtle);
+    margin-bottom: 0;
+}
+
+.table-cyber th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-highlight);
+    padding: 0.85rem 1rem;
+}
+
+.table-cyber td {
+    padding: 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.table-cyber tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* Hero Section (Landing Page) */
+.hero-gradient {
+    background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.15) 0%, rgba(10, 15, 28, 0) 70%);
+    padding: 4rem 1rem 3rem;
+}
+
+.text-cyan {
+    color: var(--accent-cyan) !important;
+}
+
+.text-gradient {
+    background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Empty State Component */
+.empty-state {
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+}
+
+.empty-state-icon {
+    font-size: 3.5rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+}
