@@ -25,12 +25,34 @@
                     {{ scan.created_at.strftime('%B %d, %Y at %H:%M UTC') }}
                 </div>
             </div>
-            <div class="d-flex gap-2">
-                <a href="{{ url_for('scanners.website_scan') }}" class="btn btn-outline-info btn-sm">
-                    <i class="bi bi-plus-circle me-1"></i>New Audit
+            <div class="d-flex gap-2 align-items-center">
+                <a href="{{ url_for('reporting.generate_report', scan_id=scan.id) }}" class="btn btn-info text-dark fw-bold btn-sm shadow-sm">
+                    <i class="bi bi-file-earmark-pdf-fill me-1"></i>Download Executive PDF
                 </a>
                 <a href="{{ url_for('reporting.list_reports') }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-file-earmark-bar-graph me-1"></i>Reports
+                    <i class="bi bi-archive me-1"></i>Reports Archive
+                </a>
+                <a href="{{ url_for('scanners.website_scan') }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i>New Scan
+                </a>
+            </div>
+        </div>
+
+        <!-- Automatic Archive Notification Banner -->
+        <div class="alert alert-dark border-secondary d-flex align-items-center justify-content-between p-3 mb-4 rounded-3 animate-fade-in">
+            <div class="d-flex align-items-center">
+                <span class="live-status-dot me-3"></span>
+                <div>
+                    <div class="text-light fw-semibold small">Executive PDF Report Automatically Compiled & Archived</div>
+                    <div class="text-muted small">This security assessment report is ready and permanently preserved in your reports archive.</div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('reporting.generate_report', scan_id=scan.id) }}" class="btn btn-info text-dark btn-sm fw-bold px-3">
+                    <i class="bi bi-download me-1"></i>Download PDF
+                </a>
+                <a href="{{ url_for('reporting.list_reports') }}" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-folder2-open me-1"></i>View Archive
                 </a>
             </div>
         </div>

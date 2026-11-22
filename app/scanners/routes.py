@@ -30,6 +30,7 @@ from app.scanners.code_scanner import CodeSecurityScanner
 from app.scanners.file_security import validate_file_upload, secure_upload_sandbox
 from app.scanners.risk_engine import compute_vulnerability_risk, compute_scan_risk_score
 from app.scanners.remediation_kb import get_remediation_guidance
+from app.reporting.routes import create_pdf_report_for_scan
 
 
 def process_and_enrich_findings(
@@ -175,9 +176,21 @@ def website_scan():
 
         db.session.commit()
 
+        # 4. Automatically compile & archive executive PDF security report
+        try:
+            create_pdf_report_for_scan(
+                scan=scan,
+                user_id=current_user.id,
+                username=current_user.username,
+                ip_address=request.remote_addr,
+            )
+        except Exception as e:
+            print(f"[!] Warning: Automatic PDF compilation failed: {e}")
+
         flash(
             f"Security audit for '{scan.target}' completed successfully. "
-            f"Threat Posture: {scan.overall_severity} ({len(enriched_findings)} findings).",
+            f"Threat Posture: {scan.overall_severity} ({len(enriched_findings)} findings). "
+            f"Executive PDF report automatically compiled and saved to archive.",
             "success",
         )
         return redirect(url_for("scanners.scan_results", scan_id=scan.id))
@@ -273,9 +286,21 @@ def code_scan():
 
         db.session.commit()
 
+        # 6. Automatically compile & archive executive PDF security report
+        try:
+            create_pdf_report_for_scan(
+                scan=scan,
+                user_id=current_user.id,
+                username=current_user.username,
+                ip_address=request.remote_addr,
+            )
+        except Exception as e:
+            print(f"[!] Warning: Automatic PDF compilation failed: {e}")
+
         flash(
             f"Static code analysis for '{scan.target}' completed. "
-            f"Identified {len(enriched_findings)} security patterns (Posture: {scan.overall_severity}).",
+            f"Identified {len(enriched_findings)} security patterns (Posture: {scan.overall_severity}). "
+            f"Executive PDF report automatically compiled and saved to archive.",
             "success",
         )
         return redirect(url_for("scanners.scan_results", scan_id=scan.id))

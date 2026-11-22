@@ -26,6 +26,58 @@ def get_reports_dir() -> Path:
     return reports_dir
 
 
+def create_pdf_report_for_scan(
+    scan: Scan,
+    user_id: int,
+    username: str,
+    ip_address: str = "127.0.0.1",
+) -> Report | None:
+    """
+    Automatically compiles and archives an executive PDF report for a completed scan.
+    Persists Report model and ActivityLog record in database.
+    """
+    vulnerabilities = scan.vulnerabilities.order_by(Vulnerability.cvss_score.desc()).all()
+    reports_dir = get_reports_dir()
+
+    timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    pdf_filename = f"securescan_audit_{scan.id}_{timestamp_str}.pdf"
+    pdf_path = reports_dir / pdf_filename
+
+    # Build PDF with ReportLab
+    try:
+        build_pdf_report(
+            scan=scan,
+            vulnerabilities=vulnerabilities,
+            output_path=pdf_path,
+            analyst_name=username,
+        )
+    except Exception as e:
+        print(f"[!] Warning: Automatic PDF compilation failed for scan #{scan.id}: {e}")
+        return None
+
+    # Persist Report model in database
+    report = Report(
+        scan_id=scan.id,
+        user_id=user_id,
+        file_path=str(pdf_path),
+        generated_at=datetime.now(timezone.utc),
+    )
+    db.session.add(report)
+
+    # Audit logging
+    audit = ActivityLog(
+        user_id=user_id,
+        action="REPORT_GENERATED",
+        details=f"Automatically compiled & archived executive PDF for scan #{scan.id} ('{scan.target[:60]}').",
+        ip_address=ip_address,
+        timestamp=datetime.now(timezone.utc),
+    )
+    db.session.add(audit)
+    db.session.commit()
+
+    return report
+
+
 @reporting_bp.route("/generate/<int:scan_id>", methods=["GET"], endpoint="generate_report")
 @login_required
 def generate_report(scan_id: int):
@@ -41,48 +93,29 @@ def generate_report(scan_id: int):
     if scan.user_id != current_user.id and not current_user.is_admin:
         abort(403)
 
-    vulnerabilities = scan.vulnerabilities.order_by(Vulnerability.cvss_score.desc()).all()
-    reports_dir = get_reports_dir()
-
-    timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    pdf_filename = f"securescan_audit_{scan.id}_{timestamp_str}.pdf"
-    pdf_path = reports_dir / pdf_filename
-
-    # Build PDF with ReportLab
-    try:
-        build_pdf_report(
-            scan=scan,
-            vulnerabilities=vulnerabilities,
-            output_path=pdf_path,
-            analyst_name=current_user.username,
+    # Check if an existing report file is already archived on disk
+    existing_report = Report.query.filter_by(scan_id=scan.id).order_by(Report.generated_at.desc()).first()
+    if existing_report and Path(existing_report.file_path).exists():
+        return send_file(
+            existing_report.file_path,
+            as_attachment=True,
+            download_name=Path(existing_report.file_path).name,
+            mimetype="application/pdf",
         )
-    except Exception as e:
-        print(f"[!] PDF generation error: {e}")
-        flash(f"Failed to compile PDF report: {e}", "danger")
+
+    # Automatically compile new report if not yet archived
+    report = create_pdf_report_for_scan(
+        scan=scan,
+        user_id=current_user.id,
+        username=current_user.username,
+        ip_address=request.remote_addr,
+    )
+    if not report or not Path(report.file_path).exists():
+        flash("Failed to compile PDF report.", "danger")
         return redirect(url_for("scanners.scan_results", scan_id=scan.id))
 
-    # Persist Report model in database
-    report = Report(
-        scan_id=scan.id,
-        user_id=current_user.id,
-        file_path=str(pdf_path),
-        generated_at=datetime.now(timezone.utc),
-    )
-    db.session.add(report)
-
-    # Audit logging
-    audit = ActivityLog(
-        user_id=current_user.id,
-        action="REPORT_GENERATED",
-        details=f"Generated executive PDF report for scan #{scan.id} ('{scan.target[:60]}').",
-        ip_address=request.remote_addr,
-        timestamp=datetime.now(timezone.utc),
-    )
-    db.session.add(audit)
-    db.session.commit()
-
     return send_file(
-        pdf_path,
+        report.file_path,
         as_attachment=True,
         download_name=f"SecureScan_AI_Report_{scan.id}.pdf",
         mimetype="application/pdf",

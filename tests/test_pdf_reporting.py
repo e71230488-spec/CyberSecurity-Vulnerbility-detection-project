@@ -133,5 +133,31 @@ def test_reporting_routes_generation_and_idor(reporting_env):
             assert str(scan.id) in log.details
 
 
+def test_automatic_pdf_archival_on_code_scan(reporting_env):
+    """Verify that completing a scan automatically compiles and archives a PDF report."""
+    app, client, alice, _, _, _ = reporting_env
+
+    with client:
+        client.post("/auth/login", data={"username_or_email": "alice_pdf@securescan.ai", "password": "SecurePassword2026!"}, follow_redirects=True)
+        # Execute code scan with sample snippet
+        resp = client.post("/scanners/code", data={
+            "target_name": "auto_pdf_test.py",
+            "code_snippet": "import os\nos.system('ls')",
+            "confirm_authorization": "y",
+        }, follow_redirects=True)
+        assert resp.status_code == 200
+
+        with app.app_context():
+            # Scan created
+            new_scan = Scan.query.filter_by(target="auto_pdf_test.py").first()
+            assert new_scan is not None
+
+            # Report automatically created and persisted
+            auto_report = Report.query.filter_by(scan_id=new_scan.id).first()
+            assert auto_report is not None
+            assert Path(auto_report.file_path).exists()
+            assert Path(auto_report.file_path).stat().st_size > 1000
+
+
 if __name__ == "__main__":
     pytest.main(["-v", __file__])
