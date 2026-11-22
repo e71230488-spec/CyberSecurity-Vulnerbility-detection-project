@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ vuln.title }} - Forensic Evidence{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Top Back Bar -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <a href="{{ url_for('scanners.scan_results', scan_id=vuln.scan_id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Back to Scan #{{ vuln.scan_id }} Results
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge badge-severity badge-{{ vuln.severity | lower }} fs-6 px-3 py-1">
+                    {{ vuln.severity }}
+                </span>
+                <span class="badge bg-dark border border-secondary text-light fs-6">
+                    CVSS: {{ vuln.cvss_score }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Vulnerability Header -->
+        <div class="card card-cyber p-4 mb-4">
+            <div class="d-flex align-items-start gap-3">
+                <div class="p-3 bg-dark rounded border border-secondary text-cyan fs-2 d-none d-sm-block">
+                    <i class="bi bi-shield-slash"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold text-light mb-2">{{ vuln.title }}</h3>
+                    <div class="d-flex gap-2 flex-wrap small">
+                        <span class="badge bg-dark border border-secondary text-cyan font-monospace">
+                            {{ vuln.cwe_id or 'CWE Unmapped' }}
+                        </span>
+                        <span class="badge bg-dark border border-secondary text-secondary">
+                            {{ vuln.category }}
+                        </span>
+                        <span class="text-secondary">
+                            Identified on <strong class="text-light">{{ vuln.scan.target }}</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Left Col: Description & Remediation -->
+            <div class="col-lg-7">
+                <!-- Description -->
+                <div class="card card-cyber p-4 mb-4">
+                    <h6 class="fw-bold text-light mb-3">
+                        <i class="bi bi-info-circle-fill text-cyan me-2"></i>Vulnerability Description
+                    </h6>
+                    <p class="text-secondary small leading-relaxed mb-0">
+                        {{ vuln.description }}
+                    </p>
+                </div>
+
+                <!-- Remediation Guidance -->
+                <div class="card card-cyber p-4 border-cyan">
+                    <h6 class="fw-bold text-light mb-3">
+                        <i class="bi bi-wrench-adjustable-circle-fill text-success me-2"></i>Actionable Remediation Guidance
+                    </h6>
+                    <p class="text-light small mb-0">
+                        {{ vuln.remediation }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Col: Technical Evidence & Forensic Metadata -->
+            <div class="col-lg-5">
+                <div class="card card-cyber p-4 h-100">
+                    <h6 class="fw-bold text-light mb-3">
+                        <i class="bi bi-terminal-fill text-warning me-2"></i>Captured Technical Evidence
+                    </h6>
+                    <div class="bg-darkest p-3 rounded border border-secondary font-monospace small text-cyan mb-4 text-break">
+                        {{ vuln.evidence or 'No raw payload evidence recorded.' }}
+                    </div>
+
+                    <h6 class="fw-bold text-light mb-2">Audit Metadata</h6>
+                    <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 mb-0">
+                        <li class="d-flex justify-content-between border-bottom border-secondary pb-1">
+                            <span>Scan ID:</span>
+                            <span class="text-light">#{{ vuln.scan_id }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between border-bottom border-secondary pb-1">
+                            <span>Target:</span>
+                            <span class="text-light text-truncate" style="max-width: 200px;">{{ vuln.scan.target }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between border-bottom border-secondary pb-1">
+                            <span>Analyst:</span>
+                            <span class="text-light">{{ vuln.scan.author.username }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between">
+                            <span>Timestamp:</span>
+                            <span class="text-light">{{ vuln.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

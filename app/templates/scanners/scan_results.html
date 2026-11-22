@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Report: {{ scan.target }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-11">
+        <!-- Breadcrumb & Top Bar -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-dark border border-secondary text-cyan">
+                        <i class="bi bi-radar me-1"></i>Scan #{{ scan.id }}
+                    </span>
+                    <span class="badge bg-dark border border-secondary text-light">
+                        <i class="bi bi-globe2 me-1"></i>Website Audit
+                    </span>
+                    <span class="badge bg-success bg-opacity-25 text-success border border-success">
+                        <i class="bi bi-check-circle me-1"></i>{{ scan.status | capitalize }}
+                    </span>
+                </div>
+                <h3 class="fw-bold text-light mb-0 text-break">{{ scan.target }}</h3>
+                <div class="text-secondary small mt-1">
+                    Audited by <strong class="text-light">{{ scan.author.username }}</strong> &bull;
+                    {{ scan.created_at.strftime('%B %d, %Y at %H:%M UTC') }}
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('scanners.website_scan') }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i>New Audit
+                </a>
+                <a href="{{ url_for('reporting.list_reports') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i>Reports
+                </a>
+            </div>
+        </div>
+
+        <!-- Posture & Risk Banner -->
+        <div class="card card-cyber p-4 mb-4">
+            <div class="row text-center g-3 align-items-center">
+                <div class="col-md-3 border-end border-secondary">
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Threat Posture</div>
+                    <span class="badge badge-severity badge-{{ scan.overall_severity | lower }} fs-6 px-3 py-2">
+                        {{ scan.overall_severity }}
+                    </span>
+                </div>
+                <div class="col-md-3 border-end border-secondary">
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Composite Risk Score</div>
+                    <div class="fs-3 fw-bold {% if scan.risk_score >= 9.0 %}text-danger{% elif scan.risk_score >= 7.0 %}text-warning{% elif scan.risk_score >= 4.0 %}text-warning opacity-75{% else %}text-success{% endif %}">
+                        {{ scan.risk_score }} <span class="fs-6 text-secondary">/ 10</span>
+                    </div>
+                </div>
+                <div class="col-md-3 border-end border-secondary">
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Identified Findings</div>
+                    <div class="fs-3 fw-bold text-light">
+                        {{ vulnerabilities | length }}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Methodology Benchmark</div>
+                    <div class="text-cyan fw-bold">OWASP Top 10 & CWE</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vulnerabilities List -->
+        <div class="card card-cyber p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-light mb-0">
+                    <i class="bi bi-shield-slash text-cyan me-2"></i>Security Findings ({{ vulnerabilities | length }})
+                </h5>
+                <span class="badge bg-dark border border-secondary text-secondary small">Ranked by CVSS Score</span>
+            </div>
+
+            {% if vulnerabilities %}
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead class="text-secondary small text-uppercase">
+                        <tr>
+                            <th scope="col">Severity</th>
+                            <th scope="col">CVSS</th>
+                            <th scope="col">Vulnerability Finding</th>
+                            <th scope="col">CWE Mapped</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="text-end">Evidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vuln in vulnerabilities %}
+                        <tr>
+                            <td>
+                                <span class="badge badge-severity badge-{{ vuln.severity | lower }}">
+                                    {{ vuln.severity }}
+                                </span>
+                            </td>
+                            <td class="fw-bold {% if vuln.cvss_score >= 9.0 %}text-danger{% elif vuln.cvss_score >= 7.0 %}text-warning{% elif vuln.cvss_score >= 4.0 %}text-warning opacity-75{% else %}text-success{% endif %}">
+                                {{ vuln.cvss_score }}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('scanners.vuln_detail', vuln_id=vuln.id) }}" class="text-light text-decoration-none fw-semibold">
+                                    {{ vuln.title }}
+                                </a>
+                            </td>
+                            <td>
+                                {% if vuln.cwe_id %}
+                                <span class="badge bg-dark border border-secondary text-cyan font-monospace">
+                                    {{ vuln.cwe_id }}
+                                </span>
+                                {% else %}
+                                <span class="text-secondary small">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-secondary small">{{ vuln.category }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('scanners.vuln_detail', vuln_id=vuln.id) }}" class="btn btn-outline-info btn-sm" title="Inspect Forensic Evidence">
+                                    <i class="bi bi-file-earmark-code me-1"></i>Audit
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <div class="mb-3">
+                    <i class="bi bi-patch-check-fill text-success fs-1"></i>
+                </div>
+                <h5 class="fw-bold text-light">Clean Security Posture</h5>
+                <p class="text-secondary small mb-0">
+                    No security header weaknesses, insecure cookies, or cleartext transmission issues were identified.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
