@@ -48,11 +48,15 @@ class DevelopmentConfig(Config):
     SESSION_COOKIE_SECURE = False  # Allows HTTP transmission on localhost during local dev
     REMEMBER_COOKIE_SECURE = False
 
-    # Default SQLite database inside instance folder
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{BASE_DIR / 'instance' / 'securescan.db'}",
-    )
+    # Default SQLite database inside instance folder with absolute POSIX path resolution
+    _db_env = os.getenv("DATABASE_URL")
+    if not _db_env or _db_env == "sqlite:///instance/securescan.db":
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{(BASE_DIR / 'instance' / 'securescan.db').as_posix()}"
+    elif _db_env.startswith("sqlite:///instance/"):
+        _rel = _db_env.replace("sqlite:///instance/", "")
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{(BASE_DIR / 'instance' / _rel).as_posix()}"
+    else:
+        SQLALCHEMY_DATABASE_URI = _db_env
 
 
 class TestingConfig(Config):

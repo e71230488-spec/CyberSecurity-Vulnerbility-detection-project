@@ -50,6 +50,9 @@ def create_app(config_name=None):
     login_manager.init_app(app)
     csrf.init_app(app)
 
+    # Import models so Alembic/SQLAlchemy detects metadata
+    from app import models
+
     # 4. Register modular Blueprints
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)

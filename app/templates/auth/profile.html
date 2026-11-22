@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-custom p-4 mb-4">
+            <div class="d-flex align-items-center mb-4">
+                <div class="bg-dark rounded-circle p-3 border border-secondary me-3">
+                    <i class="bi bi-shield-shaded text-info" style="font-size: 2rem;"></i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-1">{{ current_user.username }}</h4>
+                    <span class="badge {% if current_user.is_admin %}bg-danger{% else %}bg-info text-dark{% endif %} text-uppercase">
+                        {{ current_user.role }} Account
+                    </span>
+                    <span class="badge bg-success ms-1">Active</span>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4 text-secondary small border-top border-bottom border-secondary py-3">
+                <div class="col-sm-6">
+                    <div><strong class="text-light">Account ID:</strong> #{{ current_user.id }}</div>
+                    <div class="mt-1"><strong class="text-light">Email Address:</strong> {{ current_user.email }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div><strong class="text-light">Account Created:</strong> {{ current_user.created_at.strftime('%Y-%m-%d %H:%M UTC') if current_user.created_at else 'N/A' }}</div>
+                    <div class="mt-1"><strong class="text-light">Last Login:</strong> {{ current_user.last_login.strftime('%Y-%m-%d %H:%M UTC') if current_user.last_login else 'First session' }}</div>
+                </div>
+            </div>
+
+            <h5 class="fw-bold text-light mb-3"><i class="bi bi-pencil-square me-2"></i>Update Account Credentials</h5>
+
+            <form method="POST" action="{{ url_for('auth.profile') }}" novalidate>
+                {{ form.csrf_token }}
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="username" class="form-label text-light small fw-semibold">Username</label>
+                        {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), id="username") }}
+                        {% for error in form.username.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="email" class="form-label text-light small fw-semibold">Email Address</label>
+                        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), id="email") }}
+                        {% for error in form.email.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-12 mt-4">
+                        <div class="p-3 bg-dark rounded border border-secondary">
+                            <h6 class="text-warning mb-3"><i class="bi bi-shield-exclamation me-1"></i>Identity Verification & Password Change</h6>
+
+                            <div class="mb-3">
+                                <label for="current_password" class="form-label text-light small fw-semibold">Current Password (Required to commit updates)</label>
+                                {{ form.current_password(class="form-control" + (" is-invalid" if form.current_password.errors else ""), id="current_password", placeholder="Enter current password") }}
+                                {% for error in form.current_password.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="new_password" class="form-label text-light small fw-semibold">New Password (Optional)</label>
+                                    {{ form.new_password(class="form-control" + (" is-invalid" if form.new_password.errors else ""), id="new_password", placeholder="Leave blank to keep current") }}
+                                    {% for error in form.new_password.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="confirm_new_password" class="form-label text-light small fw-semibold">Confirm New Password</label>
+                                    {{ form.confirm_new_password(class="form-control" + (" is-invalid" if form.confirm_new_password.errors else ""), id="confirm_new_password", placeholder="Repeat new password") }}
+                                    {% for error in form.confirm_new_password.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-4 text-end">
+                        {{ form.submit(class="btn btn-info text-dark fw-bold px-4") }}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

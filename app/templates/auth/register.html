@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card card-custom p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-badge-fill text-info" style="font-size: 3rem;"></i>
+                <h3 class="fw-bold mt-2">Create Analyst Account</h3>
+                <p class="text-secondary small">Register for vulnerability auditing and machine learning scans</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+                {{ form.csrf_token }}
+
+                <div class="mb-3">
+                    <label for="username" class="form-label text-light small fw-semibold">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-person"></i></span>
+                        {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), id="username", placeholder="e.g. security_analyst") }}
+                    </div>
+                    {% for error in form.username.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                    <div class="form-text text-secondary small">3-30 characters, alphanumeric, dots, and underscores only.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label text-light small fw-semibold">Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-envelope"></i></span>
+                        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), id="email", placeholder="analyst@securescan.ai") }}
+                    </div>
+                    {% for error in form.email.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label text-light small fw-semibold">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-lock"></i></span>
+                        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), id="password", placeholder="Create a strong password") }}
+                    </div>
+                    {% for error in form.password.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                    <div class="form-text text-secondary small">Minimum 8 characters with uppercase, lowercase, number, and special character (@$!%*?&).</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="confirm_password" class="form-label text-light small fw-semibold">Confirm Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-check2-circle"></i></span>
+                        {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), id="confirm_password", placeholder="Repeat password") }}
+                    </div>
+                    {% for error in form.confirm_password.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-grid gap-2 mt-4">
+                    {{ form.submit(class="btn btn-info text-dark fw-bold") }}
+                </div>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top border-secondary">
+                <p class="text-secondary small mb-0">Already registered? <a href="{{ url_for('auth.login') }}" class="text-info text-decoration-none">Sign In</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
