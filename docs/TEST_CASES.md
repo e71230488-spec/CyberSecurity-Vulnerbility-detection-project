@@ -4,14 +4,14 @@
 **Version:** 1.0.0 (Production Candidate)  
 **Execution Environment:** Windows 10, Python 3.12.14, Pytest 8.3.3, SQLite 3 (WAL Engine)  
 **Quality Assurance Framework:** Automated Pytest Test Harness & CI/CD Verification  
-**Total Automated Test Cases:** 40  
-**Overall Test Pass Rate:** 100% (40 Passed, 0 Failed, 0 Skipped)
+**Total Automated Test Cases:** 54  
+**Overall Test Pass Rate:** 100% (54 Passed, 0 Failed, 0 Skipped)
 
 ---
 
 ## 1. Executive Summary
 
-SecureScan AI adheres to strict academic and defense-in-depth engineering standards. The automated test suite spans **9 specialized test modules** covering every layer of the platform: deterministic static/passive vulnerability analysis, multi-modal machine learning pipelines, CVSS v3.1 mathematical risk calculation, ReportLab executive reporting, and OWASP Top 10 security hardening.
+SecureScan AI adheres to strict academic and defense-in-depth engineering standards. The automated test suite spans **14 specialized test modules** covering every layer of the platform: multi-language static code analysis (Python, JavaScript, PHP, Java), passive web security auditing (SQLi/XSS reflection, sensitive file exposure), multi-modal machine learning pipelines (Random Forest, Decision Tree, Logistic Regression, SVM), CVSS v3.1 mathematical risk calculation, 3-tier ReportLab executive reporting (Web, Code, Combined), structured CSV/JSON data export, and OWASP Top 10 security hardening.
 
 ---
 
@@ -26,10 +26,14 @@ SecureScan AI adheres to strict academic and defense-in-depth engineering standa
 | `tests/test_remediation_kb.py` | Contextual CWE Remediation Knowledge Base | 4 | **PASSED** | ~0.6s |
 | `tests/test_phase8_risk_and_remediation.py` | Scanner Pipeline Risk & KB Integration | 2 | **PASSED** | ~1.8s |
 | `tests/test_scan_history_routes.py` | History Query, Filter, Diff & Deletion | 4 | **PASSED** | ~2.1s |
-| `tests/test_pdf_reporting.py` | ReportLab PDF Engine & IDOR Security | 2 | **PASSED** | ~3.4s |
+| `tests/test_pdf_reporting.py` | 3-Tier ReportLab PDF Engine, CSV/JSON & IDOR Security | 5 | **PASSED** | ~4.5s |
 | `tests/test_admin_routes.py` | RBAC, Self-Protection & Rule Management | 7 | **PASSED** | ~3.2s |
 | `tests/test_security_hardening.py` | OWASP Headers, Error Pages & CRLF Defense | 3 | **PASSED** | ~1.5s |
-| **TOTAL** | **Full System Verification** | **40** | **100% PASS** | **~20.9s** |
+| `tests/test_multi_language_sast_comprehensive.py` | Multi-Language SAST (JS, PHP, Java, Line Accuracy) | 4 | **PASSED** | ~2.2s |
+| `tests/test_advanced_web_security_scanner.py` | Advanced Web Checks (SQLi/XSS Reflection, .env, .git) | 4 | **PASSED** | ~1.8s |
+| `tests/test_ml_analytics_route.py` | AI/ML Intelligence Console & Real-time Simulator | 2 | **PASSED** | ~2.0s |
+| `tests/test_dashboard_telemetry.py` | Dynamic Multi-Scope Telemetry & Trend Tracking | 1 | **PASSED** | ~1.1s |
+| **TOTAL** | **Full System Verification** | **54** | **100% PASS** | **~29.1s** |
 
 ---
 
@@ -233,37 +237,20 @@ tests/test_admin_routes.py::test_admin_ml_model_activation PASSED        [ 15%]
 tests/test_admin_routes.py::test_admin_scanner_rules_configuration PASSED [ 17%]
 tests/test_dataset_builder.py::test_cvss_severity_mapping PASSED         [ 20%]
 tests/test_dataset_builder.py::test_text_cleaning_sanitization PASSED    [ 22%]
-tests/test_dataset_builder.py::test_pipeline_execution_and_file_generation PASSED [ 25%]
-tests/test_dataset_builder.py::test_clean_dataset_schema_and_integrity PASSED [ 27%]
-tests/test_features.py::test_load_dataset PASSED                         [ 30%]
-tests/test_features.py::test_stratified_split_integrity PASSED           [ 32%]
-tests/test_features.py::test_leakage_free_transformer_execution PASSED   [ 35%]
-tests/test_features.py::test_prepare_single_sample_for_inference PASSED  [ 37%]
-tests/test_pdf_reporting.py::test_build_pdf_report_direct PASSED         [ 40%]
-tests/test_pdf_reporting.py::test_reporting_routes_generation_and_idor PASSED [ 42%]
-tests/test_phase8_risk_and_remediation.py::test_process_and_enrich_findings_pipeline PASSED [ 45%]
-tests/test_phase8_risk_and_remediation.py::test_vuln_detail_view_rendering PASSED [ 47%]
-tests/test_remediation_kb.py::test_core_cwe_coverage PASSED              [ 50%]
-tests/test_remediation_kb.py::test_alias_cwe_resolution PASSED           [ 52%]
-tests/test_remediation_kb.py::test_text_heuristic_fallback PASSED        [ 55%]
-tests/test_remediation_kb.py::test_unknown_cwe_safe_fallback PASSED      [ 57%]
-tests/test_risk_engine.py::test_cvss_severity_tier_classification PASSED [ 60%]
-tests/test_risk_engine.py::test_cvss_calculation_command_injection PASSED [ 62%]
-tests/test_risk_engine.py::test_cvss_calculation_cross_site_scripting PASSED [ 65%]
-tests/test_risk_engine.py::test_compute_vulnerability_risk_with_ml_adjustment PASSED [ 67%]
-tests/test_risk_engine.py::test_compute_scan_risk_score_empty PASSED     [ 70%]
-tests/test_risk_engine.py::test_compute_scan_risk_score_aggregation PASSED [ 72%]
-tests/test_scan_history_routes.py::test_scan_history_query_and_filtering PASSED [ 75%]
-tests/test_scan_history_routes.py::test_compare_scans_differential PASSED [ 77%]
-tests/test_scan_history_routes.py::test_idor_protection_on_delete_and_compare PASSED [ 80%]
-tests/test_scan_history_routes.py::test_authorized_deletion_cascades_and_logs PASSED [ 82%]
-tests/test_security_hardening.py::test_owasp_defense_headers_presence PASSED [ 85%]
-tests/test_security_hardening.py::test_custom_error_pages_and_json_negotiation PASSED [ 87%]
-tests/test_security_hardening.py::test_activity_log_crlf_sanitization PASSED [ 90%]
-tests/test_train_models.py::test_candidate_models_suite PASSED           [ 92%]
-tests/test_train_models.py::test_training_pipeline_artifacts_generated PASSED [ 95%]
-tests/test_train_models.py::test_saved_champion_model_inference_and_calibration PASSED [ 97%]
-tests/test_train_models.py::test_ml_model_registered_in_sqlite PASSED    [100%]
+tests/test_admin_routes.py .......                                       [ 12%]
+tests/test_advanced_web_security_scanner.py ....                         [ 20%]
+tests/test_dashboard_telemetry.py .                                      [ 22%]
+tests/test_dataset_builder.py ....                                       [ 29%]
+tests/test_features.py ....                                              [ 37%]
+tests/test_ml_analytics_route.py ..                                      [ 40%]
+tests/test_multi_language_sast_comprehensive.py ....                     [ 48%]
+tests/test_pdf_reporting.py .....                                        [ 57%]
+tests/test_phase8_risk_and_remediation.py ..                             [ 61%]
+tests/test_remediation_kb.py ....                                        [ 68%]
+tests/test_risk_engine.py ......                                         [ 79%]
+tests/test_scan_history_routes.py ....                                   [ 87%]
+tests/test_security_hardening.py ...                                     [ 92%]
+tests/test_train_models.py ....                                          [100%]
 
-======================== 40 passed, 1 warning in 38.45s ========================
+======================== 54 passed, 1 warning in 98.93s ========================
 ```

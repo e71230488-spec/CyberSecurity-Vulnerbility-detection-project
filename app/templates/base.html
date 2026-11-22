@@ -39,6 +39,9 @@
                 <a class="sidebar-link {% if request.endpoint == 'scanners.code_scan' %}active{% endif %}" href="{{ url_for('scanners.code_scan') }}">
                     <i class="bi bi-file-earmark-code"></i>Code Analyzer (SAST)
                 </a>
+                <a class="sidebar-link {% if request.endpoint == 'main.ml_analytics' %}active{% endif %}" href="{{ url_for('main.ml_analytics') }}">
+                    <i class="bi bi-cpu"></i>AI/ML Intelligence
+                </a>
                 <a class="sidebar-link {% if request.endpoint and 'report' in request.endpoint %}active{% endif %}" href="{{ url_for('reporting.list_reports') }}">
                     <i class="bi bi-file-earmark-bar-graph"></i>Audit Reports
                 </a>

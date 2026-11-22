@@ -11,7 +11,7 @@ from wtforms import StringField, TextAreaField, BooleanField, SubmitField
 from wtforms.validators import DataRequired, Length, Optional
 from app.scanners.validators import SafeTargetURL
 
-ALLOWED_CODE_EXTENSIONS = ["py", "js", "html", "php", "sql", "env", "json", "yml", "yaml"]
+ALLOWED_CODE_EXTENSIONS = ["py", "js", "html", "php", "java", "sql", "env", "json", "yml", "yaml"]
 
 
 class WebsiteScanForm(FlaskForm):
@@ -72,7 +72,8 @@ class SourceCodeScanForm(FlaskForm):
         render_kw={
             "rows": 12,
             "placeholder": (
-                "Paste source code here (Python, JS, HTML, PHP, SQL, ENV, etc.)...\n\n"
+                "Paste source code here (Python, JavaScript, PHP, Java, HTML, SQL, etc.)...\n\n"
+                "// Example (Java, JavaScript, PHP, or Python)\n"
                 "import os, subprocess\n"
                 "def execute_command(user_param):\n"
                 "    subprocess.call(user_param, shell=True)"
@@ -83,7 +84,7 @@ class SourceCodeScanForm(FlaskForm):
     )
 
     code_file = FileField(
-        "Upload Source File (.py, .js, .html, .php, .sql, .env, .json, .yml, .yaml)",
+        "Upload Source File (.py, .js, .html, .php, .java, .sql, .env, .json, .yml, .yaml)",
         validators=[
             Optional(),
             FileAllowed(
@@ -93,7 +94,7 @@ class SourceCodeScanForm(FlaskForm):
         ],
         render_kw={
             "class": "form-control bg-dark border-secondary text-light",
-            "accept": ".py,.js,.html,.php,.sql,.env,.json,.yml,.yaml",
+            "accept": ".py,.js,.html,.php,.java,.sql,.env,.json,.yml,.yaml",
         },
     )
 

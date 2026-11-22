@@ -92,6 +92,62 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // -------------------------------------------------------------------------
+    // 1b. Chart.js Historical Risk Trend Line Chart
+    // -------------------------------------------------------------------------
+    const trendCanvas = document.getElementById("trendLineChart");
+    if (trendCanvas && typeof Chart !== "undefined") {
+        try {
+            const rawLabels = trendCanvas.getAttribute("data-labels");
+            const rawScores = trendCanvas.getAttribute("data-scores");
+            const labels = rawLabels ? JSON.parse(rawLabels) : [];
+            const scores = rawScores ? JSON.parse(rawScores) : [];
+
+            if (labels.length > 0) {
+                new Chart(trendCanvas, {
+                    type: "line",
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: "Scan Risk Score (CVSS)",
+                                data: scores,
+                                borderColor: "#06b6d4",
+                                backgroundColor: "rgba(6, 182, 212, 0.15)",
+                                fill: true,
+                                tension: 0.35,
+                                pointBackgroundColor: "#38bdf8",
+                                pointBorderColor: "#0f172a",
+                                pointRadius: 4,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 10,
+                                grid: { color: "rgba(51, 65, 85, 0.4)" },
+                                ticks: { color: "#94a3b8" },
+                            },
+                            x: {
+                                grid: { color: "rgba(51, 65, 85, 0.2)" },
+                                ticks: { color: "#94a3b8" },
+                            },
+                        },
+                        plugins: {
+                            legend: { display: false },
+                        },
+                    },
+                });
+            }
+        } catch (err) {
+            console.error("SecureScan AI: Failed to initialize trend line chart", err);
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // 2. Responsive Sidebar Toggle
     // -------------------------------------------------------------------------
     const sidebarToggleBtn = document.getElementById("sidebarToggle");

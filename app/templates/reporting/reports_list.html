@@ -12,12 +12,50 @@
                     <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Executive Reports Archive
                 </h2>
                 <p class="text-secondary small mb-0">
-                    Historical repository of generated PDF security assessment reports and executive briefings.
+                    Audit repository of 3-tier PDF reports (Website, Code SAST, Combined) and structured data exports (CSV/JSON).
                 </p>
             </div>
-            <a href="{{ url_for('scanners.scan_history') }}" class="btn btn-outline-cyan btn-sm">
-                <i class="bi bi-clock-history me-1"></i>Scan History
-            </a>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-warning btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#combinedReportModal">
+                    <i class="bi bi-layers-half me-1"></i>Combined Threat Assessment
+                </button>
+                <a href="{{ url_for('scanners.scan_history') }}" class="btn btn-outline-cyan btn-sm">
+                    <i class="bi bi-clock-history me-1"></i>Scan History
+                </a>
+            </div>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="card card-cyber p-3 mb-4">
+            <form method="GET" action="{{ url_for('reporting.list_reports') }}" class="row g-2 align-items-center">
+                <div class="col-md-6">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-dark border-secondary text-secondary">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" name="q" value="{{ search_query or '' }}"
+                               class="form-control bg-dark border-secondary text-light"
+                               placeholder="Search reports by target URL, filename, or service...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select name="scan_type" class="form-select form-select-sm bg-dark border-secondary text-light">
+                        <option value="">All Assessment Tiers</option>
+                        <option value="website" {% if current_scan_type == 'website' %}selected{% endif %}>Website Security (Tier 1)</option>
+                        <option value="source_code" {% if current_scan_type == 'source_code' %}selected{% endif %}>Source Code SAST (Tier 2)</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-cyan btn-sm text-dark fw-bold flex-grow-1">
+                        <i class="bi bi-filter me-1"></i>Filter
+                    </button>
+                    {% if search_query or current_scan_type %}
+                        <a href="{{ url_for('reporting.list_reports') }}" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                            <i class="bi bi-x-circle"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
         </div>
 
         <!-- Reports Table -->
@@ -27,11 +65,11 @@
                     <thead class="bg-darkest text-secondary small text-uppercase">
                         <tr>
                             <th class="ps-4">Report ID</th>
-                            <th>Target Entity</th>
-                            <th>Scan Reference</th>
+                            <th>Target Asset</th>
+                            <th>Assessment Scope</th>
                             <th>Threat Posture</th>
                             <th>Compiled Timestamp</th>
-                            <th class="text-end pe-4">Action</th>
+                            <th class="text-end pe-4">Export Actions</th>
                         </tr>
                     </thead>
                     <tbody class="small">
@@ -44,19 +82,19 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             {% if r.scan.scan_type == 'website' %}
-                                                <i class="bi bi-globe2 text-cyan"></i>
+                                                <i class="bi bi-globe2 text-cyan fs-6"></i>
                                             {% else %}
-                                                <i class="bi bi-file-earmark-code text-warning"></i>
+                                                <i class="bi bi-file-earmark-code text-warning fs-6"></i>
                                             {% endif %}
-                                            <span class="text-light fw-semibold text-truncate" style="max-width: 280px;" title="{{ r.scan.target }}">
+                                            <span class="text-light fw-semibold text-truncate" style="max-width: 250px;" title="{{ r.scan.target }}">
                                                 {{ r.scan.target }}
                                             </span>
                                         </div>
                                     </td>
                                     <td>
-                                        <a href="{{ url_for('scanners.scan_results', scan_id=r.scan_id) }}" class="text-cyan text-decoration-none font-monospace">
-                                            Scan #{{ r.scan_id }}
-                                        </a>
+                                        <span class="badge bg-dark border border-secondary text-secondary">
+                                            {{ "Web Perimeter" if r.scan.scan_type == 'website' else "Source Code SAST" }}
+                                        </span>
                                     </td>
                                     <td>
                                         <span class="badge badge-severity badge-{{ r.scan.overall_severity.split()[0] | lower }}">
@@ -67,10 +105,20 @@
                                         {{ r.generated_at.strftime('%Y-%m-%d %H:%M') }}
                                     </td>
                                     <td class="text-end pe-4">
-                                        <a href="{{ url_for('reporting.download_report', report_id=r.id) }}"
-                                           class="btn btn-outline-danger btn-sm fw-bold">
-                                            <i class="bi bi-download me-1"></i>Download PDF
-                                        </a>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('reporting.download_report', report_id=r.id) }}"
+                                               class="btn btn-outline-danger btn-sm" title="Download Executive PDF Report">
+                                                <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+                                            </a>
+                                            <a href="{{ url_for('reporting.export_csv', scan_id=r.scan_id) }}"
+                                               class="btn btn-outline-success btn-sm" title="Export Findings to CSV">
+                                                <i class="bi bi-file-earmark-spreadsheet me-1"></i>CSV
+                                            </a>
+                                            <a href="{{ url_for('reporting.export_json', scan_id=r.scan_id) }}"
+                                               class="btn btn-outline-info btn-sm" title="Export Findings to JSON">
+                                                <i class="bi bi-filetype-json me-1"></i>JSON
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             {% endfor %}
@@ -78,7 +126,7 @@
                             <tr>
                                 <td colspan="6" class="text-center py-5 text-secondary">
                                     <i class="bi bi-file-earmark-x fs-1 d-block mb-2 text-secondary"></i>
-                                    No PDF reports have been generated yet.
+                                    No reports found matching your criteria.
                                     <div class="mt-2">
                                         <a href="{{ url_for('scanners.scan_history') }}" class="btn btn-cyan btn-sm text-dark fw-bold">
                                             Generate Report from Scan History
@@ -101,7 +149,7 @@
                         <ul class="pagination pagination-sm mb-0">
                             <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
                                 <a class="page-link bg-dark border-secondary text-cyan"
-                                   href="{{ url_for('reporting.reports_history', page=pagination.prev_num) }}">
+                                   href="{{ url_for('reporting.reports_history', page=pagination.prev_num, q=search_query, scan_type=current_scan_type) }}">
                                     Previous
                                 </a>
                             </li>
@@ -109,7 +157,7 @@
                                 {% if p %}
                                     <li class="page-item {% if p == pagination.page %}active{% endif %}">
                                         <a class="page-link {% if p == pagination.page %}bg-cyan text-dark border-cyan fw-bold{% else %}bg-dark border-secondary text-light{% endif %}"
-                                           href="{{ url_for('reporting.reports_history', page=p) }}">
+                                           href="{{ url_for('reporting.reports_history', page=p, q=search_query, scan_type=current_scan_type) }}">
                                             {{ p }}
                                         </a>
                                     </li>
@@ -119,7 +167,7 @@
                             {% endfor %}
                             <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
                                 <a class="page-link bg-dark border-secondary text-cyan"
-                                   href="{{ url_for('reporting.reports_history', page=pagination.next_num) }}">
+                                   href="{{ url_for('reporting.reports_history', page=pagination.next_num, q=search_query, scan_type=current_scan_type) }}">
                                     Next
                                 </a>
                             </li>
@@ -127,6 +175,65 @@
                     </nav>
                 </div>
             {% endif %}
+        </div>
+
+        <!-- Combined Threat Assessment Modal -->
+        <div class="modal fade" id="combinedReportModal" tabindex="-1" aria-labelledby="combinedModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content bg-dark border-secondary text-light">
+                    <form method="POST" action="{{ url_for('reporting.combined_report') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="modal-header border-secondary">
+                            <h5 class="modal-title fw-bold" id="combinedModalLabel">
+                                <i class="bi bi-layers-half text-warning me-2"></i>Tier 3: Combined Threat Assessment
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="text-secondary small mb-3">
+                                Select two or more completed security assessments to synthesize a unified organizational cyber threat report:
+                            </p>
+                            {% if recent_scans %}
+                                <div class="list-group list-group-flush border border-secondary rounded overflow-auto" style="max-height: 280px;">
+                                    {% for s in recent_scans %}
+                                        <label class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex align-items-center gap-3">
+                                            <input class="form-check-input flex-shrink-0" type="checkbox" name="scan_ids" value="{{ s.id }}">
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span class="fw-semibold text-truncate" style="max-width: 320px;">
+                                                        {% if s.scan_type == 'website' %}
+                                                            <i class="bi bi-globe2 text-cyan me-1"></i>
+                                                        {% else %}
+                                                            <i class="bi bi-file-earmark-code text-warning me-1"></i>
+                                                        {% endif %}
+                                                        {{ s.target }}
+                                                    </span>
+                                                    <span class="badge badge-severity badge-{{ s.overall_severity.split()[0] | lower }} small">
+                                                        {{ s.overall_severity }} ({{ s.risk_score }})
+                                                    </span>
+                                                </div>
+                                                <div class="text-secondary small font-monospace">
+                                                    Scan #{{ s.id }} &bull; {{ s.created_at.strftime('%Y-%m-%d %H:%M') }} &bull; {{ s.vulnerabilities.count() }} findings
+                                                </div>
+                                            </div>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="alert alert-secondary small">
+                                    No completed scans available to combine.
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="modal-footer border-secondary">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-warning btn-sm fw-bold">
+                                <i class="bi bi-file-earmark-pdf-fill me-1"></i>Compile Combined PDF Report
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
 
     </div>

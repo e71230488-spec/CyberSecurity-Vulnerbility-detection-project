@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 import socket
 import ssl
 import time
+from urllib.parse import urlparse, parse_qs, urljoin
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
@@ -117,6 +118,9 @@ class WebSecurityScanner:
             self._audit_security_headers(response.headers)
             self._audit_cookie_security(response)
             self._audit_information_disclosure(response.headers)
+            self._audit_sql_injection_indicators(target_url, response)
+            self._audit_xss_reflection_indicators(target_url, response)
+            self._audit_sensitive_files_exposure(session, target_url, hostname, scheme, port)
 
         if scheme == "https" or (response and response.url.startswith("https://")):
             self._audit_tls_certificate(hostname, port if scheme == "https" else 443)
@@ -443,10 +447,208 @@ class WebSecurityScanner:
             )
 
     # -------------------------------------------------------------------------
+    # SUB-AUDIT 6: SQL Injection Indicators in Target URL & Response
+    # -------------------------------------------------------------------------
+    def _audit_sql_injection_indicators(self, target_url: str, response: requests.Response):
+        """Analyze query parameters and response text for database error patterns (CWE-89)."""
+        parsed = urlparse(target_url)
+        params = parse_qs(parsed.query)
+
+        # 1. Passive Database Error Signature Detection in Response Body
+        resp_text = response.text.lower() if response and response.text else ""
+        db_error_patterns = [
+            ("SQL Syntax Error", "you have an error in your sql syntax"),
+            ("SQL Syntax Error", "syntax error in string in query expression"),
+            ("SQL Syntax Error", "unclosed quotation mark before the character string"),
+            ("Oracle Database Error", "ora-01756"),
+            ("PostgreSQL Database Error", "postgresql query failed"),
+            ("PostgreSQL Database Error", "psqlexception"),
+            ("SQLite Operational Error", "sqlite3.operationalerror"),
+            ("ODBC Driver Error", "microsoft ole db provider for sql server"),
+            ("PHP MySQL Error", "mysqli_fetch_array() expects parameter 1"),
+        ]
+
+        for err_type, pattern in db_error_patterns:
+            if pattern in resp_text:
+                self._add_finding(
+                    title=f"Confirmed Database Error Leakage ({err_type})",
+                    category="Injection",
+                    severity="High",
+                    cvss_score=7.5,
+                    cwe_id="CWE-89",
+                    certainty="Confirmed Vulnerability",
+                    description=(
+                        f"The server HTTP response body contains database engine error messages ('{pattern}'). "
+                        "This indicates unhandled database exceptions and strongly suggests potential SQL injection."
+                    ),
+                    evidence=f"Target: {target_url}\nObserved signature: '{pattern}' in response body.",
+                    remediation="Suppress database stack traces and error details from user-facing responses. Use parameterized queries across all database drivers.",
+                )
+                break
+
+        # 2. Query Parameter Risk Heuristic
+        if params:
+            risky_params = {"id", "user", "cat", "category", "search", "query", "order", "sort", "filter", "page", "num"}
+            matched_risky = [p for p in params.keys() if p.lower() in risky_params]
+            if matched_risky:
+                self._add_finding(
+                    title=f"Potential SQL Injection Parameter Exposure: {', '.join(matched_risky[:3])}",
+                    category="Injection",
+                    severity="Low",
+                    cvss_score=3.5,
+                    cwe_id="CWE-89",
+                    certainty="Potential Indicator",
+                    description=(
+                        f"Target URL exposes data-access query parameter(s) ({', '.join(matched_risky)}). "
+                        "Parameters interfacing with database lookups must strictly use prepared statements."
+                    ),
+                    evidence=f"Identified query parameters in target URL: {', '.join(matched_risky)}.",
+                    remediation="Verify that all database queries utilizing these parameters are 100% parameterized with prepared statements.",
+                )
+
+    # -------------------------------------------------------------------------
+    # SUB-AUDIT 7: Potential Cross-Site Scripting (XSS) Reflection Indicators
+    # -------------------------------------------------------------------------
+    def _audit_xss_reflection_indicators(self, target_url: str, response: requests.Response):
+        """Inspect if query parameters are reflected raw/unencoded in response HTML (CWE-79)."""
+        parsed = urlparse(target_url)
+        params = parse_qs(parsed.query)
+        if not params or not response or not response.text:
+            return
+
+        resp_text = response.text
+        for param_name, vals in params.items():
+            for val in vals:
+                if len(val) >= 3 and val in resp_text:
+                    self._add_finding(
+                        title=f"Potential Reflected Cross-Site Scripting (Parameter '{param_name}')",
+                        category="Cross-Site Scripting",
+                        severity="Medium",
+                        cvss_score=6.1,
+                        cwe_id="CWE-79",
+                        certainty="Potential Indicator",
+                        description=(
+                            f"The query parameter '{param_name}' value was reflected verbatim in the HTTP response body. "
+                            "If rendered without contextual HTML output encoding, attackers can execute arbitrary JavaScript."
+                        ),
+                        evidence=f"Parameter '{param_name}' with value '{val[:40]}' is reflected in HTTP response body.",
+                        remediation="Apply contextual HTML entity encoding (e.g., htmlspecialchars() or templating engine auto-escaping) before rendering user input.",
+                    )
+                    break
+
+    # -------------------------------------------------------------------------
+    # SUB-AUDIT 8: Sensitive File & Directory Exposure Audit
+    # -------------------------------------------------------------------------
+    def _audit_sensitive_files_exposure(self, session: requests.Session, target_url: str, hostname: str, scheme: str, port: int):
+        """Audit for exposed files: /robots.txt, /.env, /.git/HEAD, /server-status (CWE-200, CWE-548)."""
+        port_suffix = f":{port}" if (scheme == "http" and port != 80) or (scheme == "https" and port != 443) else ""
+        base_url = f"{scheme}://{hostname}{port_suffix}"
+
+        # 1. robots.txt check
+        try:
+            robots_url = urljoin(base_url, "/robots.txt")
+            rob_resp = session.get(robots_url, timeout=3, allow_redirects=False)
+            if rob_resp.status_code == 200 and "user-agent:" in rob_resp.text.lower():
+                self.summary_metadata["robots_txt_found"] = True
+                disallows = [line.strip() for line in rob_resp.text.splitlines() if line.lower().startswith("disallow:")]
+                sensitive_hints = ["admin", "backup", "private", "api", "secret", "config", "dump", "db"]
+                flagged_paths = []
+                for dis in disallows:
+                    for hint in sensitive_hints:
+                        if hint in dis.lower():
+                            flagged_paths.append(dis)
+                            break
+                if flagged_paths:
+                    self._add_finding(
+                        title="Information Disclosure: Sensitive Paths Disclosed in robots.txt",
+                        category="Information Exposure",
+                        severity="Low",
+                        cvss_score=3.7,
+                        cwe_id="CWE-200",
+                        certainty="Informational Check",
+                        description=(
+                            "The robots.txt file contains Disallow directives exposing internal, administrative, or backup directory paths."
+                        ),
+                        evidence=f"Disclosed paths in {robots_url}:\n" + "\n".join(flagged_paths[:5]),
+                        remediation="Do not rely on robots.txt for security. Enforce server-side authentication controls and remove internal paths from public robots.txt files.",
+                    )
+        except Exception:
+            pass
+
+        # 2. /.env file exposure check
+        try:
+            env_url = urljoin(base_url, "/.env")
+            env_resp = session.get(env_url, timeout=3, allow_redirects=False)
+            if env_resp.status_code == 200:
+                env_text = env_resp.text.lower()
+                env_signatures = ["db_password", "secret_key", "app_key", "aws_access_key", "database_url", "api_key"]
+                if any(sig in env_text for sig in env_signatures):
+                    self._add_finding(
+                        title="Critical Security Exposure: Publicly Accessible .env File",
+                        category="Sensitive File Exposure",
+                        severity="Critical",
+                        cvss_score=9.8,
+                        cwe_id="CWE-548",
+                        certainty="Confirmed Vulnerability",
+                        description=(
+                            "An environment configuration file (.env) was found publicly accessible over HTTP. "
+                            "This exposes production credentials, API secrets, and database connection strings to unauthenticated attackers."
+                        ),
+                        evidence=f"Exposed URL: {env_url} (HTTP 200 OK)\nContent excerpt:\n{env_resp.text[:200]}",
+                        remediation="Immediately restrict web server access to all dotfiles (.*). Store configuration secrets outside the public web root.",
+                    )
+        except Exception:
+            pass
+
+        # 3. /.git/HEAD exposure check
+        try:
+            git_url = urljoin(base_url, "/.git/HEAD")
+            git_resp = session.get(git_url, timeout=3, allow_redirects=False)
+            if git_resp.status_code == 200 and git_resp.text.strip().startswith("ref: refs/heads/"):
+                self._add_finding(
+                    title="High Security Exposure: Publicly Accessible Git Repository (/.git/HEAD)",
+                    category="Sensitive File Exposure",
+                    severity="High",
+                    cvss_score=7.5,
+                    cwe_id="CWE-548",
+                    certainty="Confirmed Vulnerability",
+                    description=(
+                        "The Git repository metadata folder (/.git/HEAD) is publicly exposed. "
+                        "Adversaries can clone the entire repository source code, commit history, and historical secrets."
+                    ),
+                    evidence=f"Exposed URL: {git_url}\nResponse:\n{git_resp.text.strip()[:100]}",
+                    remediation="Configure the web server to block all requests matching '/.git/*' with HTTP 404/403.",
+                )
+        except Exception:
+            pass
+
+        # 4. /server-status exposure check
+        try:
+            status_url = urljoin(base_url, "/server-status")
+            status_resp = session.get(status_url, timeout=3, allow_redirects=False)
+            if status_resp.status_code == 200 and "apache server status for" in status_resp.text.lower():
+                self._add_finding(
+                    title="Information Disclosure: Public Apache server-status Exposed",
+                    category="Information Exposure",
+                    severity="Medium",
+                    cvss_score=5.3,
+                    cwe_id="CWE-200",
+                    certainty="Confirmed Vulnerability",
+                    description=(
+                        "The Apache mod_status endpoint (/server-status) is accessible without authentication, leaking active client IPs, worker states, and request URIs."
+                    ),
+                    evidence=f"Accessible endpoint: {status_url}",
+                    remediation="Restrict access to /server-status to localhost or internal administrative IP addresses in Apache configuration.",
+                )
+        except Exception:
+            pass
+
+    # -------------------------------------------------------------------------
     # HELPER UTILITIES: Finding Collector & Risk Aggregation
     # -------------------------------------------------------------------------
     def _add_finding(self, title: str, category: str, severity: str, cvss_score: float,
-                     cwe_id: str, description: str, evidence: str, remediation: str):
+                     cwe_id: str, description: str, evidence: str, remediation: str,
+                     certainty: str = "Confirmed Vulnerability"):
         """Append normalized finding record to results array."""
         self.findings.append({
             "title": title,
@@ -455,6 +657,7 @@ class WebSecurityScanner:
             "cvss_score": round(cvss_score, 1),
             "cwe_id": cwe_id,
             "cve_reference": None,
+            "certainty": certainty,
             "description": description,
             "evidence": evidence,
             "remediation": remediation,

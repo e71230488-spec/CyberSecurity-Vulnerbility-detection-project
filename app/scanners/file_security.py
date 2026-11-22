@@ -24,6 +24,7 @@ ALLOWED_EXTENSIONS = {
     ".js",
     ".html",
     ".php",
+    ".java",
     ".sql",
     ".env",
     ".json",

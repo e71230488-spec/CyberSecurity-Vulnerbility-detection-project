@@ -18,6 +18,9 @@
         </p>
     </div>
     <div class="d-flex gap-2">
+        <a href="{{ url_for('main.ml_analytics') }}" class="btn btn-outline-cyan btn-sm px-3">
+            <i class="bi bi-cpu me-1"></i>AI/ML Intelligence
+        </a>
         <a href="{{ url_for('scanners.dashboard') }}" class="btn btn-info text-dark fw-bold btn-sm px-3 shadow-sm">
             <i class="bi bi-radar radar-spin me-1"></i>New Target Scan
         </a>
@@ -28,7 +31,7 @@
 </div>
 
 <!-- =========================================================================
-     KPI SUMMARY CARDS (DYNAMIC ZERO-HARDCODING)
+     KPI SUMMARY CARDS (DYNAMIC DATABASE TELEMETRY)
      ========================================================================= -->
 <div class="row g-3 mb-4 animate-fade-in delay-1">
     <!-- Card 1: Total Scans -->
@@ -47,16 +50,30 @@
     <!-- Card 2: Total Vulnerabilities -->
     <div class="col-sm-6 col-xl-3">
         <div class="card card-cyber kpi-card h-100" style="--kpi-border: var(--accent-blue);">
-            <div class="kpi-title">Identified Vulnerabilities</div>
+            <div class="kpi-title">Total Vulnerabilities</div>
             <div class="kpi-value text-light">{{ total_vulnerabilities }}</div>
             <div class="small text-secondary mt-2">
-                CVSS v3 & CWE Mapped Findings
+                CVSS v3.1 & CWE Mapped Findings
             </div>
             <i class="bi bi-shield-exclamation kpi-icon text-light"></i>
         </div>
     </div>
 
-    <!-- Card 3: Critical Severity -->
+    <!-- Card 3: Overall Risk Score -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-cyber kpi-card h-100" style="--kpi-border: {% if overall_avg_risk >= 7.0 %}var(--accent-red){% elif overall_avg_risk >= 4.0 %}var(--accent-orange){% else %}var(--accent-green){% endif %};">
+            <div class="kpi-title">Overall Risk Score</div>
+            <div class="kpi-value {% if overall_avg_risk >= 7.0 %}text-danger{% elif overall_avg_risk >= 4.0 %}text-warning{% else %}text-success{% endif %}">
+                {{ overall_avg_risk }} <span class="fs-6 text-secondary">/ 10.0</span>
+            </div>
+            <div class="small text-secondary mt-2">
+                Mean CVSS Composite Posture
+            </div>
+            <i class="bi bi-speedometer2 kpi-icon {% if overall_avg_risk >= 7.0 %}text-danger{% elif overall_avg_risk >= 4.0 %}text-warning{% else %}text-success{% endif %}"></i>
+        </div>
+    </div>
+
+    <!-- Card 4: Critical Severity -->
     <div class="col-sm-6 col-xl-3">
         <div class="card card-cyber kpi-card kpi-critical h-100">
             <div class="kpi-title">Critical Severity</div>
@@ -67,53 +84,67 @@
             <i class="bi bi-radioactive kpi-icon text-danger"></i>
         </div>
     </div>
+</div>
 
-    <!-- Card 4: High Severity -->
+<!-- Modular Scope & Severity Breakdown Row -->
+<div class="row g-3 mb-4 animate-fade-in delay-2">
+    <!-- Web Scanner Statistics -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-cyber p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-secondary small fw-semibold text-uppercase">Website Scanner</span>
+                <i class="bi bi-globe2 text-cyan"></i>
+            </div>
+            <div class="h4 fw-bold text-light mb-1">{{ website_scans_count }} <span class="small fs-6 text-secondary">Audits</span></div>
+            <div class="small text-cyan">
+                <i class="bi bi-bug me-1"></i>{{ website_vulns_count }} Perimeter Findings
+            </div>
+        </div>
+    </div>
+
+    <!-- Code SAST Statistics -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-cyber p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-secondary small fw-semibold text-uppercase">Code Analyzer (SAST)</span>
+                <i class="bi bi-file-earmark-code text-warning"></i>
+            </div>
+            <div class="h4 fw-bold text-light mb-1">{{ code_scans_count }} <span class="small fs-6 text-secondary">Audits</span></div>
+            <div class="small text-warning">
+                <i class="bi bi-code-slash me-1"></i>{{ code_vulns_count }} Code Findings
+            </div>
+        </div>
+    </div>
+
+    <!-- High Severity Count -->
     <div class="col-sm-6 col-xl-3">
         <div class="card card-cyber kpi-card kpi-high h-100">
             <div class="kpi-title">High Severity</div>
             <div class="kpi-value text-warning">{{ severity_stats.High }}</div>
-            <div class="small text-secondary mt-2">
-                Exploitable Attack Vectors
-            </div>
+            <div class="small text-secondary mt-1">Exploitable attack vectors</div>
             <i class="bi bi-exclamation-octagon-fill kpi-icon text-warning"></i>
         </div>
     </div>
-</div>
 
-<!-- Second Row of Severity Counts (Medium, Low, Info) -->
-<div class="row g-3 mb-4 animate-fade-in delay-2">
-    <div class="col-sm-4">
-        <div class="card card-cyber kpi-card kpi-medium h-100">
-            <div class="kpi-title">Medium Severity</div>
-            <div class="kpi-value text-warning">{{ severity_stats.Medium }}</div>
-            <div class="small text-secondary mt-1">Defense-in-depth gaps</div>
-            <i class="bi bi-exclamation-triangle-fill kpi-icon text-warning"></i>
-        </div>
-    </div>
-    <div class="col-sm-4">
+    <!-- Moderate & Low Counts -->
+    <div class="col-sm-6 col-xl-3">
         <div class="card card-cyber kpi-card kpi-low h-100">
-            <div class="kpi-title">Low Severity</div>
-            <div class="kpi-value text-success">{{ severity_stats.Low }}</div>
-            <div class="small text-secondary mt-1">Minor configuration items</div>
+            <div class="kpi-title">Medium & Low Severity</div>
+            <div class="kpi-value text-light">{{ severity_stats.Medium + severity_stats.Low }}</div>
+            <div class="small text-secondary mt-1">
+                <span class="text-warning">{{ severity_stats.Medium }} Medium</span> &bull; 
+                <span class="text-success">{{ severity_stats.Low }} Low</span>
+            </div>
             <i class="bi bi-shield-check kpi-icon text-success"></i>
-        </div>
-    </div>
-    <div class="col-sm-4">
-        <div class="card card-cyber kpi-card h-100">
-            <div class="kpi-title">Informational / Hygiene</div>
-            <div class="kpi-value text-info">{{ severity_stats.Info }}</div>
-            <div class="small text-secondary mt-1">Headers & telemetry notes</div>
-            <i class="bi bi-info-circle kpi-icon text-info"></i>
         </div>
     </div>
 </div>
 
 <!-- =========================================================================
-     DATA VISUALIZATION: SEVERITY DISTRIBUTION & POSTURE BREAKDOWN
+     DATA VISUALIZATION: CHARTS ROW (SEVERITY + RISK TREND)
      ========================================================================= -->
 <div class="row g-4 mb-4 animate-fade-in delay-3">
-    <!-- Chart Container -->
+    <!-- Severity Doughnut Distribution Chart -->
     <div class="col-lg-6">
         <div class="card card-cyber h-100 p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -141,24 +172,31 @@
         </div>
     </div>
 
-    <!-- Threat Breakdown Matrix -->
+    <!-- Threat Breakdown Matrix & Historical Risk Trend -->
     <div class="col-lg-6">
         <div class="card card-cyber h-100 p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="fw-bold text-light mb-0">
-                    <i class="bi bi-bar-chart-steps text-cyan me-2"></i>Risk Tier Breakdown
+                    <i class="bi bi-graph-up text-cyan me-2"></i>Historical Risk Score Trajectory
                 </h5>
-                <span class="badge bg-dark border border-secondary text-secondary small">Real-Time</span>
+                <span class="badge bg-dark border border-secondary text-secondary small">Latest 7 Audits</span>
             </div>
 
-            <div class="d-flex flex-column gap-3 justify-content-center h-100">
+            {% if trend_labels and trend_labels|length > 1 %}
+            <div class="position-relative mb-3" style="height: 180px;">
+                <canvas id="trendLineChart" data-labels='{{ trend_labels | tojson }}' data-scores='{{ trend_scores | tojson }}'></canvas>
+            </div>
+            {% endif %}
+
+            <!-- Real-time Severity Progress Bars -->
+            <div class="d-flex flex-column gap-2 justify-content-center">
                 <!-- Critical Row -->
                 <div>
                     <div class="d-flex justify-content-between small mb-1">
                         <span class="text-danger fw-bold"><i class="bi bi-radioactive me-1"></i>Critical (CVSS 9.0–10.0)</span>
                         <span class="text-secondary">{{ severity_stats.Critical }} findings</span>
                     </div>
-                    <div class="progress bg-dark border border-secondary" style="height: 8px;">
+                    <div class="progress bg-dark border border-secondary" style="height: 6px;">
                         <div class="progress-bar bg-danger" role="progressbar" 
                              style="width: {{ (severity_stats.Critical / total_vulnerabilities * 100) if total_vulnerabilities > 0 else 0 }}%">
                         </div>
@@ -171,7 +209,7 @@
                         <span class="text-warning fw-bold"><i class="bi bi-exclamation-octagon-fill me-1"></i>High (CVSS 7.0–8.9)</span>
                         <span class="text-secondary">{{ severity_stats.High }} findings</span>
                     </div>
-                    <div class="progress bg-dark border border-secondary" style="height: 8px;">
+                    <div class="progress bg-dark border border-secondary" style="height: 6px;">
                         <div class="progress-bar bg-warning" role="progressbar" 
                              style="width: {{ (severity_stats.High / total_vulnerabilities * 100) if total_vulnerabilities > 0 else 0 }}%">
                         </div>
@@ -184,7 +222,7 @@
                         <span class="text-warning fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i>Medium (CVSS 4.0–6.9)</span>
                         <span class="text-secondary">{{ severity_stats.Medium }} findings</span>
                     </div>
-                    <div class="progress bg-dark border border-secondary" style="height: 8px;">
+                    <div class="progress bg-dark border border-secondary" style="height: 6px;">
                         <div class="progress-bar bg-warning opacity-75" role="progressbar" 
                              style="width: {{ (severity_stats.Medium / total_vulnerabilities * 100) if total_vulnerabilities > 0 else 0 }}%">
                         </div>
@@ -197,22 +235,9 @@
                         <span class="text-success fw-bold"><i class="bi bi-shield-check me-1"></i>Low (CVSS 0.1–3.9)</span>
                         <span class="text-secondary">{{ severity_stats.Low }} findings</span>
                     </div>
-                    <div class="progress bg-dark border border-secondary" style="height: 8px;">
+                    <div class="progress bg-dark border border-secondary" style="height: 6px;">
                         <div class="progress-bar bg-success" role="progressbar" 
                              style="width: {{ (severity_stats.Low / total_vulnerabilities * 100) if total_vulnerabilities > 0 else 0 }}%">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Informational Row -->
-                <div>
-                    <div class="d-flex justify-content-between small mb-1">
-                        <span class="text-info fw-bold"><i class="bi bi-info-circle me-1"></i>Informational (CVSS 0.0)</span>
-                        <span class="text-secondary">{{ severity_stats.Info }} findings</span>
-                    </div>
-                    <div class="progress bg-dark border border-secondary" style="height: 8px;">
-                        <div class="progress-bar bg-info" role="progressbar" 
-                             style="width: {{ (severity_stats.Info / total_vulnerabilities * 100) if total_vulnerabilities > 0 else 0 }}%">
                         </div>
                     </div>
                 </div>
@@ -243,7 +268,7 @@
                     <th scope="col">Target</th>
                     <th scope="col">Type</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Overall Severity</th>
+                    <th scope="col">Threat Posture</th>
                     <th scope="col">Timestamp</th>
                     <th scope="col" class="text-end">Actions</th>
                 </tr>
@@ -251,7 +276,7 @@
             <tbody>
                 {% for scan in recent_scans %}
                 <tr>
-                    <td class="fw-bold text-cyan">#{{ scan.id }}</td>
+                    <td class="fw-bold text-cyan font-monospace">#{{ scan.id }}</td>
                     <td class="text-light text-truncate" style="max-width: 240px;">
                         {{ scan.target }}
                     </td>
@@ -287,16 +312,21 @@
                     </td>
                     <td>
                         <span class="badge badge-severity badge-{{ scan.overall_severity|lower }}">
-                            {{ scan.overall_severity }}
+                            {{ scan.overall_severity }} ({{ scan.risk_score }})
                         </span>
                     </td>
-                    <td class="text-secondary small">
+                    <td class="text-secondary small font-monospace">
                         {{ scan.created_at.strftime('%b %d, %Y %H:%M') }}
                     </td>
                     <td class="text-end">
-                        <a href="{{ url_for('reporting.list_reports') }}" class="btn btn-outline-light btn-sm" title="View Audit Details">
-                            <i class="bi bi-eye"></i>
-                        </a>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('scanners.scan_results', scan_id=scan.id) }}" class="btn btn-outline-cyan btn-sm" title="View Audit Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('reporting.export_csv', scan_id=scan.id) }}" class="btn btn-outline-success btn-sm" title="Download CSV">
+                                <i class="bi bi-file-earmark-spreadsheet"></i>
+                            </a>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}
@@ -311,14 +341,14 @@
         </div>
         <h5 class="fw-bold text-light mb-2">No Vulnerability Scans Recorded Yet</h5>
         <p class="text-secondary small mb-4 mx-auto" style="max-width: 520px;">
-            SecureScan AI has not detected any historical audits for your profile. Get started right away by submitting an HTTP web target for security header verification or uploading a Python code snippet for AST vulnerability analysis.
+            SecureScan AI has not detected any historical audits for your profile. Get started right away by submitting an HTTP web target for security header verification or uploading source code for AST vulnerability analysis.
         </p>
         <div class="d-flex justify-content-center gap-2 flex-wrap">
             <a href="{{ url_for('scanners.website_scan') }}" class="btn btn-info text-dark fw-bold btn-sm px-3">
                 <i class="bi bi-globe2 me-1"></i>Audit Web Target
             </a>
             <a href="{{ url_for('scanners.code_scan') }}" class="btn btn-outline-light btn-sm px-3">
-                <i class="bi bi-file-earmark-code me-1"></i>Analyze Python Source Code
+                <i class="bi bi-file-earmark-code me-1"></i>Analyze Source Code
             </a>
         </div>
     </div>

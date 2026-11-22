@@ -11,7 +11,7 @@
 
 Modern software architectures face an escalating threat surface due to accelerated deployment cycles, complex open-source dependencies, and misconfigured cloud services. Traditional vulnerability detection systems typically rely on either rigid, signature-based pattern matching—yielding high rates of false positives—or resource-intensive dynamic application security testing (DAST) scanners that lack contextual code-level insight.
 
-This project presents **SecureScan AI**, a modular, full-stack cybersecurity vulnerability assessment platform integrating dual-engine passive web auditing, static application security testing (SAST), context-aware CVSS v3.1 mathematical risk modeling, and a leak-free supervised Machine Learning inference pipeline. SecureScan AI combines deterministic Abstract Syntax Tree (AST) code analysis and official CVE/CWE data with a Scikit-learn Random Forest classifier ($F_1 = 0.958$) to compute calibrated vulnerability severity and generate executive-grade PDF reports. The architecture enforces strict Role-Based Access Control (RBAC), Server-Side Request Forgery (SSRF) boundary protections, and automated audit logging. Experimental evaluation demonstrates 100% test pass rate across 40 unit test suites, sub-second inference latency, and effective mitigation of OWASP Top 10 vulnerabilities.
+This project presents **SecureScan AI**, a modular, full-stack cybersecurity vulnerability assessment platform integrating dual-engine passive web auditing, multi-language static application security testing (SAST for Python, JavaScript, PHP, and Java), context-aware CVSS v3.1 mathematical risk modeling, 3-tier executive PDF reporting (Website, Code SAST, Combined), structured CSV/JSON data export, and a leak-free supervised Machine Learning inference and explainability pipeline. SecureScan AI combines deterministic Abstract Syntax Tree (AST) code analysis, line-accurate forensic context snippets, and official CVE/CWE data with a Scikit-learn multi-model benchmarking engine ($F_1 = 0.958$) to compute calibrated vulnerability severity, multi-class probability distributions, and token attribution explainability. The architecture enforces strict Role-Based Access Control (RBAC), Server-Side Request Forgery (SSRF) boundary protections, and automated audit logging. Experimental evaluation demonstrates a 100% test pass rate across 54 automated unit tests, sub-second inference latency, and effective mitigation of OWASP Top 10 and MITRE CWE Top 25 vulnerabilities.
 
 ---
 
@@ -130,28 +130,33 @@ Every HTTP response is injected with strict security headers:
 ## Chapter 6: Results, Evaluation & Verification
 
 ### 6.1 Automated Pytest Quality Assurance
-A comprehensive test suite of **40 automated unit tests** validates all layers of the application. All 40 tests execute in ~38 seconds with a **100% pass rate**:
-- Dataset and Schema Validation: 4/4 Passed
-- Feature Engineering & Splitting: 4/4 Passed
-- Model Training & Evaluation: 4/4 Passed
-- CVSS v3.1 Risk Engine: 6/6 Passed
-- Remediation Knowledge Base: 4/4 Passed
-- Scanner Integration Pipelines: 2/2 Passed
-- Scan History & Comparison: 4/4 Passed
-- ReportLab PDF Generation: 2/2 Passed
-- Admin RBAC & Governance: 7/7 Passed
-- Security Hardening & Log Defense: 3/3 Passed
+A comprehensive test suite of **54 automated unit tests** validates all layers of the application with a **100% pass rate** across 14 test modules:
+- Dataset and Schema Validation (`test_dataset_builder.py`): 4/4 Passed
+- Feature Engineering & Splitting (`test_features.py`): 4/4 Passed
+- Multi-Model Benchmarking & Artifacts (`test_train_models.py`): 4/4 Passed
+- CVSS v3.1 Mathematical Risk Engine (`test_risk_engine.py`): 6/6 Passed
+- Remediation Knowledge Base (`test_remediation_kb.py`): 4/4 Passed
+- Scanner Integration Pipelines (`test_phase8_risk_and_remediation.py`): 2/2 Passed
+- Scan History & Comparison (`test_scan_history_routes.py`): 4/4 Passed
+- 3-Tier PDF Engine, CSV & JSON Export (`test_pdf_reporting.py`): 5/5 Passed
+- Admin RBAC & Governance (`test_admin_routes.py`): 7/7 Passed
+- Security Hardening & Log Defense (`test_security_hardening.py`): 3/3 Passed
+- Multi-Language SAST Engine (`test_multi_language_sast_comprehensive.py`): 4/4 Passed
+- Advanced Web Security Checks (`test_advanced_web_security_scanner.py`): 4/4 Passed
+- AI/ML Intelligence Console & Simulator (`test_ml_analytics_route.py`): 2/2 Passed
+- Multi-Scope Telemetry & Trend Tracking (`test_dashboard_telemetry.py`): 1/1 Passed
 
 ---
 
 ## Chapter 7: Conclusion & Future Scope
 
-SecureScan AI successfully demonstrates the synthesis of deterministic vulnerability analysis, rigorous CVSS mathematical modeling, and supervised machine learning. By avoiding opaque heuristics and adhering to CVSS v3.1 and OWASP Top 10 standards, the platform provides security teams with rapid, actionable, and explainable threat intelligence.
+SecureScan AI successfully demonstrates the synthesis of deterministic vulnerability analysis, rigorous CVSS mathematical modeling, multi-language static code analysis (Python, JavaScript, PHP, Java), passive perimeter web auditing, and explainable supervised machine learning. By avoiding opaque heuristics and adhering to CVSS v3.1, MITRE CWE, and OWASP Top 10 standards, the platform provides security teams with rapid, actionable, and mathematically grounded threat intelligence.
 
-### Future Enhancements:
-1. **Multi-Language SAST Support:** Expand the AST visitor engine from Python to JavaScript (via Esprima) and Go.
-2. **Dynamic DAST Fuzzing:** Integrate authenticated crawler fuzzing with active SQLi and XSS injection vectors.
-3. **Containerized Execution Sandbox:** Migrate file upload analysis to Docker micro-containers for enhanced isolation.
+### Implemented Innovations:
+1. **Multi-Language SAST Engine:** Full line-accurate forensic evidence and context windows across Python, JavaScript, PHP, and Java with Zero-Execution guarantees.
+2. **Advanced Passive DAST Checks:** Unhandled database error signatures, query parameter reflection indicators, and safe sensitive file exposure audits (`/robots.txt`, `/.env`, `/.git/HEAD`).
+3. **3-Tier Executive Reporting:** Dedicated publication-ready PDF reports for Website Security Assessments, Source Code SAST Audits, and Combined Organizational Threat Assessments, supplemented with structured CSV and JSON data exports.
+4. **Interactive AI/ML Intelligence Console:** 4-algorithm benchmarking matrix, 5-fold cross-validation metrics, multi-class confusion matrix, and real-time inference simulator with token attribution explainability.
 
 ---
 *End of Technical Dissertation Report.*

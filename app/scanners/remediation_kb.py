@@ -464,6 +464,257 @@ KNOWLEDGE_BASE: Dict[str, Dict[str, Any]] = {
             {"title": "NVD Vulnerability Search: CWE-489", "url": "https://nvd.nist.gov/vuln/search/results?form_type=Basic&results_type=overview&query=CWE-489"},
         ],
     },
+
+    # -------------------------------------------------------------------------
+    # CWE-611: XML External Entity (XXE) Injection
+    # -------------------------------------------------------------------------
+    "CWE-611": {
+        "title": "Improper Restriction of XML External Entity Reference (XXE)",
+        "cwe_id": "CWE-611",
+        "owasp_category": "A05:2021 - Security Misconfiguration",
+        "cve_example": "CVE-2021-44228 (Log4j XXE / JNDI vectors)",
+        "summary": "The application parses XML input using a parser configured with default entity resolution, allowing external general entities (DOCTYPE / ENTITY) to access local files (file:///etc/passwd) or trigger Server-Side Request Forgery (SSRF).",
+        "business_impact": "Unauthorized reading of sensitive local filesystem assets, internal network reconnaissance via SSRF, Denial of Service via recursive entity expansion (Billion Laughs), and potential remote code execution.",
+        "technical_remediation": "Completely disable external DTDs and entity expansion in XML parsers (e.g. DocumentBuilderFactory.setFeature('http://apache.org/xml/features/disallow-doctype-decl', true), or defusedxml in Python).",
+        "vulnerable_example": (
+            "// INSECURE: Java XML DocumentBuilderFactory with default external entities\n"
+            "DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();\n"
+            "DocumentBuilder db = dbf.newDocumentBuilder();\n"
+            "Document doc = db.parse(xmlInputStream);"
+        ),
+        "secure_example": (
+            "// SECURE: Disallow DOCTYPE declarations and external entities\n"
+            "DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();\n"
+            "dbf.setFeature(\"http://apache.org/xml/features/disallow-doctype-decl\", true);\n"
+            "dbf.setFeature(\"http://xml.org/sax/features/external-general-entities\", false);\n"
+            "dbf.setFeature(\"http://xml.org/sax/features/external-parameter-entities\", false);\n"
+            "DocumentBuilder db = dbf.newDocumentBuilder();"
+        ),
+        "prevention_checklist": [
+            "Disable DTD processing (disallow-doctype-decl) across all XML parsing engines.",
+            "Use safer serialization formats like JSON when structured data exchange is needed.",
+            "In Python, use defusedxml instead of xml.etree.ElementTree or minidom.",
+        ],
+        "references": [
+            {"title": "MITRE CWE-611: XML External Entity", "url": "https://cwe.mitre.org/data/definitions/611.html"},
+            {"title": "OWASP XXE Prevention Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html"},
+        ],
+    },
+
+    # -------------------------------------------------------------------------
+    # CWE-200: Information Exposure (Banners & Diagnostics)
+    # -------------------------------------------------------------------------
+    "CWE-200": {
+        "title": "Exposure of Sensitive Information to an Unauthorized Actor",
+        "cwe_id": "CWE-200",
+        "owasp_category": "A01:2021 - Broken Access Control",
+        "cve_example": "CVE-2022-22965 (Spring Framework Information Exposure)",
+        "summary": "The web application or server leaks sensitive implementation details, software version numbers in headers (Server, X-Powered-By), debug diagnostics, or internal file paths to unauthenticated clients.",
+        "business_impact": "Accelerates attacker reconnaissance, enabling targeted exploits against known software versions, frameworks, and architecture footprints.",
+        "technical_remediation": "Suppress informative response headers in web servers (ServerTokens Prod in Apache, server_tokens off in Nginx) and disable framework banners like X-Powered-By.",
+        "vulnerable_example": (
+            "# INSECURE: Leaking version banners\n"
+            "Server: Apache/2.4.41 (Ubuntu) OpenSSL/1.1.1\n"
+            "X-Powered-By: PHP/7.4.3"
+        ),
+        "secure_example": (
+            "# SECURE: Suppressed banners in Nginx configuration\n"
+            "server_tokens off;\n"
+            "# In Express.js:\n"
+            "app.disable('x-powered-by');"
+        ),
+        "prevention_checklist": [
+            "Disable ServerTokens and X-Powered-By banners across all web server environments.",
+            "Obfuscate or strip technology headers at the edge reverse proxy or CDN layer.",
+            "Ensure error responses do not leak database stack traces or software build identifiers.",
+        ],
+        "references": [
+            {"title": "MITRE CWE-200: Information Exposure", "url": "https://cwe.mitre.org/data/definitions/200.html"},
+            {"title": "OWASP Information Leakage Prevention", "url": "https://owasp.org/www-community/attacks/Information_Leakage"},
+        ],
+    },
+
+    # -------------------------------------------------------------------------
+    # CWE-548: Sensitive File & Directory Exposure
+    # -------------------------------------------------------------------------
+    "CWE-548": {
+        "title": "Exposure of Information Through Directory Listing or Exposed Files",
+        "cwe_id": "CWE-548",
+        "owasp_category": "A05:2021 - Security Misconfiguration",
+        "cve_example": "CVE-2021-26084 (Confluence File Exposure)",
+        "summary": "Sensitive configuration files (e.g., .env, config.json), version control folders (/.git), backup archives, or directory indexes are publicly accessible via HTTP without authentication.",
+        "business_impact": "Catastrophic credential leakage (database passwords, cloud API keys, secret salts), full source code reconstruction via Git scraping, and total infrastructure compromise.",
+        "technical_remediation": "Block access to dotfiles (.*) and version control directories at the web server / reverse proxy layer. Disable directory browsing ('Options -Indexes' in Apache, 'autoindex off' in Nginx).",
+        "vulnerable_example": (
+            "# INSECURE: Publicly serving web root including .env file\n"
+            "GET /.env HTTP/1.1\n"
+            "Host: target.com\n"
+            "# Returns: DB_PASSWORD=Secret123"
+        ),
+        "secure_example": (
+            "# SECURE: Nginx block rule for hidden files and sensitive directories\n"
+            "location ~ /\\.(?!well-known).* {\n"
+            "    deny all;\n"
+            "    return 404;\n"
+            "}"
+        ),
+        "prevention_checklist": [
+            "Store configuration files outside the web server's public document root.",
+            "Enforce web server rules that block all requests starting with dot (.) or containing .git, .env, or backup extensions (.bak, .old).",
+            "Disable directory listing on all production servers.",
+        ],
+        "references": [
+            {"title": "MITRE CWE-548: Directory Exposure", "url": "https://cwe.mitre.org/data/definitions/548.html"},
+            {"title": "OWASP Configuration Hardening", "url": "https://cheatsheetseries.owasp.org/cheatsheets/DotNet_Security_Cheat_Sheet.html"},
+        ],
+    },
+
+    # -------------------------------------------------------------------------
+    # CWE-98: PHP Remote / Local File Inclusion (LFI/RFI)
+    # -------------------------------------------------------------------------
+    "CWE-98": {
+        "title": "Improper Control of Filename for Include/Require Statement in PHP",
+        "cwe_id": "CWE-98",
+        "owasp_category": "A03:2021 - Injection",
+        "cve_example": "CVE-2018-19518 (PHP UW-IMAP LFI)",
+        "summary": "The application passes unvalidated user input into PHP include, require, include_once, or require_once directives, permitting local file disclosure (LFI) or remote code execution via remote URLs (RFI) or PHP wrappers (php://filter, php://input).",
+        "business_impact": "Arbitrary file disclosure (/etc/passwd, configuration scripts) and remote code execution through log poisoning or wrapper injection.",
+        "technical_remediation": "Do not pass user-controlled values into include/require. Maintain an explicit whitelist of allowed template names or map input to an array of static file identifiers.",
+        "vulnerable_example": (
+            "// INSECURE: Dynamic file inclusion from GET parameter\n"
+            "<?php\n"
+            "$page = $_GET['page'];\n"
+            "include($page . '.php');\n"
+            "?>"
+        ),
+        "secure_example": (
+            "// SECURE: Whitelist lookup\n"
+            "<?php\n"
+            "$whitelist = ['home' => 'views/home.php', 'about' => 'views/about.php'];\n"
+            "$page = $_GET['page'] ?? 'home';\n"
+            "if (array_key_exists($page, $whitelist)) {\n"
+            "    include($whitelist[$page]);\n"
+            "} else {\n"
+            "    http_response_code(404);\n"
+            "}\n"
+            "?>"
+        ),
+        "prevention_checklist": [
+            "Disable allow_url_include and allow_url_fopen in php.ini.",
+            "Use strict whitelists for dynamic includes rather than user-supplied paths.",
+            "Sanitize and basename() inputs if dynamic paths are unavoidable.",
+        ],
+        "references": [
+            {"title": "MITRE CWE-98: PHP File Inclusion", "url": "https://cwe.mitre.org/data/definitions/98.html"},
+            {"title": "OWASP File Inclusion", "url": "https://owasp.org/www-community/attacks/Path_Traversal"},
+        ],
+    },
+
+    # -------------------------------------------------------------------------
+    # CWE-1321: Prototype Pollution
+    # -------------------------------------------------------------------------
+    "CWE-1321": {
+        "title": "Improperly Controlled Modification of Object Prototype Attributes (Prototype Pollution)",
+        "cwe_id": "CWE-1321",
+        "owasp_category": "A03:2021 - Injection",
+        "cve_example": "CVE-2019-10744 (lodash prototype pollution)",
+        "summary": "An application recursively merges, clones, or assigns untrusted user properties to JavaScript objects without validating key paths, allowing attackers to overwrite Object.prototype attributes like '__proto__' or 'constructor.prototype'.",
+        "business_impact": "Property injection leading to application logic bypass, cross-site scripting (client-side), denial of service, and potential Remote Code Execution in Node.js environments.",
+        "technical_remediation": "Freeze Object.prototype via Object.freeze(), validate and reject keys named '__proto__', 'constructor', or 'prototype', or use Map / Object.create(null) for dictionary lookups.",
+        "vulnerable_example": (
+            "// INSECURE: Unchecked recursive object merge\n"
+            "function merge(target, source) {\n"
+            "    for (let key in source) {\n"
+            "        target[key] = source[key];\n"
+            "    }\n"
+            "}"
+        ),
+        "secure_example": (
+            "// SECURE: Reject hazardous prototype properties\n"
+            "function safeMerge(target, source) {\n"
+            "    for (let key of Object.keys(source)) {\n"
+            "        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;\n"
+            "        target[key] = source[key];\n"
+            "    }\n"
+            "}"
+        ),
+        "prevention_checklist": [
+            "Sanitize incoming JSON keys against '__proto__', 'constructor', and 'prototype'.",
+            "Create objects without prototypes using Object.create(null) for key-value maps.",
+            "Use Object.freeze(Object.prototype) to prevent runtime mutation.",
+        ],
+        "references": [
+            {"title": "MITRE CWE-1321: Prototype Pollution", "url": "https://cwe.mitre.org/data/definitions/1321.html"},
+            {"title": "OWASP Prototype Pollution Prevention", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html"},
+        ],
+    },
+
+    # -------------------------------------------------------------------------
+    # CWE-312: Cleartext Storage of Sensitive Data in LocalStorage
+    # -------------------------------------------------------------------------
+    "CWE-312": {
+        "title": "Cleartext Storage of Sensitive Information in Client Web Storage",
+        "cwe_id": "CWE-312",
+        "owasp_category": "A04:2021 - Insecure Design",
+        "cve_example": "CWE-312 (Client-Side JWT/Token Exposure)",
+        "summary": "Authentication tokens, session identifiers, or API credentials are stored in browser localStorage or sessionStorage, making them permanently accessible to any JavaScript executing in the origin (including via XSS).",
+        "business_impact": "Complete account takeover: any Cross-Site Scripting (XSS) vulnerability can immediately exfiltrate authentication tokens and hijack user sessions.",
+        "technical_remediation": "Store session tokens in secure, HttpOnly, SameSite cookies rather than web storage. Ensure cookies cannot be accessed via document.cookie.",
+        "vulnerable_example": (
+            "// INSECURE: Storing authentication token in localStorage\n"
+            "localStorage.setItem('auth_token', response.data.jwtToken);"
+        ),
+        "secure_example": (
+            "// SECURE: Backend issues token via HttpOnly, Secure cookie\n"
+            "// In server response header:\n"
+            "Set-Cookie: session_id=token_val; Path=/; Secure; HttpOnly; SameSite=Lax"
+        ),
+        "prevention_checklist": [
+            "Never store authentication tokens, secrets, or PII in localStorage or sessionStorage.",
+            "Issue authentication cookies with the HttpOnly and Secure flags enabled.",
+            "Enforce short expiration times and rotate tokens periodically.",
+        ],
+        "references": [
+            {"title": "MITRE CWE-312: Cleartext Storage", "url": "https://cwe.mitre.org/data/definitions/312.html"},
+            {"title": "OWASP HTML5 Security Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html"},
+        ],
+    },
+
+    # -------------------------------------------------------------------------
+    # CWE-295: Improper Certificate Validation
+    # -------------------------------------------------------------------------
+    "CWE-295": {
+        "title": "Improper Certificate Validation / Trust All Verification",
+        "cwe_id": "CWE-295",
+        "owasp_category": "A02:2021 - Cryptographic Failures",
+        "cve_example": "CVE-2015-5254 (TLS Certificate Validation Bypass)",
+        "summary": "Application code explicitly disables SSL/TLS certificate verification (e.g., verify=False in Python requests, empty X509TrustManager in Java, NODE_TLS_REJECT_UNAUTHORIZED=0 in Node.js).",
+        "business_impact": "Complete vulnerability to Man-in-the-Middle (MitM) attacks: network adversaries can intercept, decrypt, and manipulate API traffic and credentials.",
+        "technical_remediation": "Enforce strict TLS certificate verification against trusted Certificate Authority (CA) bundles. Do not install blanket trust managers.",
+        "vulnerable_example": (
+            "# INSECURE: Disabling TLS verification\n"
+            "requests.get('https://internal.api/data', verify=False)\n"
+            "// Java:\n"
+            "class InsecureTrustManager implements X509TrustManager {\n"
+            "    public void checkServerTrusted(X509Certificate[] c, String a) {} // Empty\n"
+            "}"
+        ),
+        "secure_example": (
+            "# SECURE: Default TLS validation enabled\n"
+            "requests.get('https://internal.api/data', verify=True)\n"
+            "# Provide custom internal CA bundle if private CA is used:\n"
+            "requests.get('https://internal.api/data', verify='/etc/ssl/internal_ca.pem')"
+        ),
+        "prevention_checklist": [
+            "Never set verify=False or rejectUnauthorized=false in production code.",
+            "Install internal enterprise root CAs into the system trust store rather than bypassing validation.",
+            "Use certificate pinning for high-security mobile and microservice communications.",
+        ],
+        "references": [
+            {"title": "MITRE CWE-295: Improper Certificate Validation", "url": "https://cwe.mitre.org/data/definitions/295.html"},
+            {"title": "OWASP Transport Layer Protection", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Protection_Cheat_Sheet.html"},
+        ],
+    },
 }
 
 # Alias mapping for related CWE variants
@@ -509,6 +760,16 @@ def get_remediation_guidance(
         return KNOWLEDGE_BASE["CWE-89"]
     elif "XSS" in search_text or "SCRIPTING" in search_text:
         return KNOWLEDGE_BASE["CWE-79"]
+    elif "XXE" in search_text or "XML" in search_text:
+        return KNOWLEDGE_BASE["CWE-611"]
+    elif "PROTOTYPE" in search_text:
+        return KNOWLEDGE_BASE["CWE-1321"]
+    elif "LOCALSTORAGE" in search_text or "TOKEN STORAGE" in search_text:
+        return KNOWLEDGE_BASE["CWE-312"]
+    elif "EXPOSED" in search_text or "ROBOTS" in search_text or ".ENV" in search_text or ".GIT" in search_text:
+        return KNOWLEDGE_BASE["CWE-548"]
+    elif "BANNER" in search_text or "DISCLOSURE" in search_text or "SERVER-STATUS" in search_text:
+        return KNOWLEDGE_BASE["CWE-200"]
     elif "EVAL" in search_text or "EXEC" in search_text:
         return KNOWLEDGE_BASE["CWE-95"]
     elif "DESERIAL" in search_text or "PICKLE" in search_text or "YAML" in search_text:

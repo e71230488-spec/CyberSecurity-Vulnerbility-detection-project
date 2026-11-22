@@ -46,18 +46,52 @@ The database comes pre-configured with two default accounts:
 2. Enter a target public URL (e.g., `https://example.com` or `https://httpbin.org`).
 3. Click **Initiate Security Audit**.
 4. The engine will evaluate:
-   - Missing HTTP security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options).
+   - Missing HTTP security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy).
    - Cookie security attributes (`Secure`, `HttpOnly`, `SameSite`).
-   - SSL/TLS certificate validity, issuer, and protocol cipher suite.
-   - Server header information disclosure.
-   - Exposed ports on standard web endpoints.
+   - SSL/TLS certificate validity, expiration dates, issuer, and protocol cipher suite (RFC 8996).
+   - Server header information disclosure (`Server`, `X-Powered-By`).
+   - Potential SQL injection indicators (database error leakage in response body, high-risk query parameter detection).
+   - Potential reflected Cross-Site Scripting (XSS) parameter reflection in HTML body.
+   - Safe sensitive file & directory exposure checks (`/robots.txt`, `/.env`, `/.git/HEAD`, `/server-status`).
 5. Review the resulting **Target Risk Score**, **Posture Rating**, and individual vulnerability cards.
 
 ### 2.2 Static Application Security Testing (SAST) (`/scanners/code`)
 1. Click **Code Analyzer (SAST)** in the sidebar.
 2. Choose either:
-   - **Upload File:** Select a `.py` file from your local machine.
-   - **Paste Code:** Enter a Python code snippet directly into the code editor.
+   - **Upload File:** Select a `.py`, `.js`, `.php`, `.java`, `.html`, `.sql`, `.env`, `.json`, `.yml`, or `.yaml` file.
+   - **Paste Code:** Enter source code directly into the editor across Python, JavaScript, PHP, or Java.
+3. The engine performs non-intrusive static inspection:
+   - Python: Bandit AST inspection + regex heuristic matching.
+   - JavaScript: DOM XSS (`innerHTML`), `eval()`, `child_process.exec`, `localStorage` token storage, prototype pollution, crypto.
+   - PHP: SQLi (`mysqli_query`, `pdo->query`), command injection (`shell_exec`, `system`), `unserialize()`, file inclusion (`include`/`require`), reflected XSS.
+   - Java: Command injection (`Runtime.exec`, `ProcessBuilder`), JDBC SQLi (`Statement.executeQuery`), XXE (`DocumentBuilderFactory`), `ObjectInputStream.readObject()`, weak crypto (`DES`, `MD5`).
+   - Secrets & Config: AWS keys, generic passwords, GitHub tokens, `DEBUG = True`, `verify = False`.
+4. Review forensic evidence with line numbers, 3-line code context markers, and context-aware remediation snippets.
+
+### 2.3 AI/ML Vulnerability Intelligence & Explainability (`/ml-analytics`)
+1. Click **AI/ML Intelligence** in the sidebar.
+2. Review the Multi-Model Supervised Architecture Benchmark Table comparing 4 algorithms:
+   - Random Forest Classifier (Champion)
+   - Decision Tree Classifier
+   - Logistic Regression
+   - Support Vector Machine (Linear SVC)
+3. Inspect 5-Fold Cross-Validation accuracy, Macro F1-score, Precision, and Recall.
+4. View the 4x4 Multi-Class Confusion Matrix (Critical, High, Medium, Low) for empirical error analysis.
+5. Use the **Live Interactive Vulnerability Predictor** to enter custom vulnerability statements or code snippets and inspect real-time calibrated probability distributions and top feature token rationales.
+
+### 2.4 3-Tier Executive Reports & Structured Data Exports (`/reports/`)
+1. Click **Audit Reports** in the sidebar.
+2. Access historical PDF reports with search by target entity and filter by scan type.
+3. Export findings in multiple formats:
+   - **Download PDF:** Professional publication-ready report formatted with ReportLab.
+     - Tier 1: Website Security Assessment (OWASP Top 10 Aligned).
+     - Tier 2: Source Code Security Audit (MITRE CWE Top 25 Aligned).
+   - **Export CSV:** Comma-separated structured findings for SIEM, spreadsheets, or JIRA issue tracking.
+   - **Export JSON:** REST-compliant JSON payload containing scan metadata and vulnerability arrays.
+4. **Combined Threat Assessment (Tier 3):**
+   - Click **Combined Threat Assessment** in the header.
+   - Select 2 or more completed scans (e.g., website perimeter + source code repo).
+   - Generate a unified organizational threat assessment report summarizing multi-asset security postures.
 3. Click **Analyze Source Code**.
 4. The scanner executes within an ephemeral sandbox, performing AST analysis, Bandit static analysis, and regex checks.
 5. Inspect detected flaws (e.g., Command Injection CWE-78, SQL Injection CWE-89, Insecure Deserialization CWE-502).
@@ -279,6 +313,37 @@ A negative delta indicates security posture improvement. It maps vulnerabilities
 3. Deploy the application as Docker containers orchestrated with Kubernetes.
 4. Mount shared report storage to Amazon S3 or Google Cloud Storage.
 5. Integrate with CI/CD pipelines via a secure REST API key authentication layer.
+
+---
+
+### Q26: How does SecureScan AI achieve multi-language SAST across Python, JavaScript, PHP, and Java without executing code?
+**Answer:** SecureScan AI strictly enforces a Zero-Execution Guarantee. For Python, it uses Bandit's Abstract Syntax Tree (AST) visitor alongside regex inspection. For JavaScript, PHP, and Java, it employs specialized compiled regular expression rule engines that inspect source text line-by-line. It isolates syntactic sinks (such as `innerHTML`, `document.write`, `child_process.exec`, `mysqli_query`, `unserialize`, `Runtime.getRuntime().exec`, `DocumentBuilderFactory`, and `Statement.executeQuery`). Files are processed in ephemeral temp sandboxes and deleted in `finally:` blocks.
+
+---
+
+### Q27: How does the web scanner identify potential SQL injection and reflected XSS without aggressive intrusive fuzzing?
+**Answer:** To adhere to ethical non-destructive testing boundaries:
+1. **SQL Injection:** It passively analyzes target URL query parameters and examines the HTTP response body for database engine syntax error strings (`"you have an error in your sql syntax"`, `ORA-01756`, `psqlexception`, etc.) and flags query parameter attack surface.
+2. **Reflected XSS:** It checks whether query parameter values are reflected raw/unencoded inside the HTML response without HTML entity escaping.
+3. **Sensitive File Exposure:** It issues safe, read-only GET requests with strict 3-second timeouts to diagnostic endpoints (`/robots.txt`, `/.env`, `/.git/HEAD`, `/server-status`) to verify public exposure.
+
+---
+
+### Q28: How does the AI/ML Intelligence Console provide model explainability for security findings?
+**Answer:** The AI/ML Console (`/ml-analytics`) extracts feature importance and token attribution directly from the trained ColumnTransformer and model estimators. For any given vulnerability finding, it tokenizes the textual description, category, and evidence code snippet. It computes the model's calibrated probability distribution across all 4 severity classes (`Critical`, `High`, `Medium`, `Low`) and highlights the specific n-gram tokens (e.g., `subprocess`, `shell`, `password`, `key`, `exec`, `query`) that exerted the highest positive weight on the prediction.
+
+---
+
+### Q29: What is the 3-Tier Reporting Architecture in SecureScan AI?
+**Answer:**
+1. **Tier 1 (Website Security Assessment):** Focuses on perimeter defense, HTTP security headers (HSTS, CSP, XFO, MIME), TLS cipher deprecation (RFC 8996), cookie hygiene, and OWASP Top 10 web risk alignment.
+2. **Tier 2 (Source Code Security Audit):** Formats forensic code snippets with line numbers, AST findings, MITRE CWE Top 25 taxonomies, and dual `# INSECURE` vs `# SECURE` remediation code blocks.
+3. **Tier 3 (Combined Threat Assessment):** Allows security officers to synthesize multi-target audits (e.g. public website + backend repository) into an enterprise-wide risk posture report with consolidated high-priority vulnerabilities and cross-asset threat matrices.
+
+---
+
+### Q30: What is the current automated test coverage of the platform?
+**Answer:** SecureScan AI has an automated test suite comprising **54 comprehensive test cases** spanning 14 test modules with a 100% pass rate (`pytest tests/`). It validates data pipelines, leakage-free stratified splitting, multi-model training, CVSS v3.1 mathematical calculations, remediation KB lookups, scan comparison/deletion, 3-tier PDF and CSV/JSON reporting, RBAC security, and multi-language SAST auditing.
 
 ---
 *End of User Operations Manual & Viva Voce Guide.*

@@ -159,5 +159,82 @@ def test_automatic_pdf_archival_on_code_scan(reporting_env):
             assert Path(auto_report.file_path).stat().st_size > 1000
 
 
+def test_export_csv_and_json(reporting_env):
+    """Verify structured CSV and JSON exports enforce IDOR and stream formatted data."""
+    app, client, alice, bob, scan, _ = reporting_env
+
+    # 1. Bob attempts to export Alice's scan -> 403 Forbidden
+    with client:
+        client.post("/auth/login", data={"username_or_email": "bob_pdf@securescan.ai", "password": "SecurePassword2026!"}, follow_redirects=True)
+        resp_csv_bob = client.get(f"/reports/export/csv/{scan.id}")
+        assert resp_csv_bob.status_code == 403
+        resp_json_bob = client.get(f"/reports/export/json/{scan.id}")
+        assert resp_json_bob.status_code == 403
+        client.get("/auth/logout", follow_redirects=True)
+
+    # 2. Alice exports CSV -> 200 OK
+    with client:
+        client.post("/auth/login", data={"username_or_email": "alice_pdf@securescan.ai", "password": "SecurePassword2026!"}, follow_redirects=True)
+        resp_csv = client.get(f"/reports/export/csv/{scan.id}")
+        assert resp_csv.status_code == 200
+        assert "text/csv" in resp_csv.mimetype
+        csv_text = resp_csv.data.decode("utf-8")
+        assert "Finding ID" in csv_text
+        assert "Remote OS Command Injection" in csv_text
+        assert "CWE-78" in csv_text
+
+        # 3. Alice exports JSON -> 200 OK
+        resp_json = client.get(f"/reports/export/json/{scan.id}")
+        assert resp_json.status_code == 200
+        assert resp_json.is_json
+        json_data = resp_json.get_json()
+        assert json_data["scan_metadata"]["scan_id"] == scan.id
+        assert len(json_data["vulnerabilities"]) == 2
+
+
+def test_combined_threat_assessment_report(reporting_env):
+    """Verify Tier-3 combined threat assessment PDF compilation across multiple scans."""
+    app, client, alice, _, scan1, tmp_path = reporting_env
+
+    with app.app_context():
+        # Create second scan for Alice
+        scan2 = Scan(
+            user_id=alice.id,
+            scan_type="website",
+            target="https://api.banking-secure.test",
+            status="completed",
+            risk_score=7.4,
+            overall_severity="High Risk",
+        )
+        db.session.add(scan2)
+        db.session.flush()
+
+        v3 = Vulnerability(
+            scan_id=scan2.id,
+            title="Missing Strict-Transport-Security (HSTS)",
+            category="HTTP Security Headers",
+            severity="Medium",
+            cvss_score=5.3,
+            cwe_id="CWE-319",
+            description="HSTS header absent.",
+            evidence="Header absent.",
+            remediation="Enforce HSTS.",
+            ml_confidence=0.85,
+        )
+        db.session.add(v3)
+        db.session.commit()
+        scan2_id = scan2.id
+
+    with client:
+        client.post("/auth/login", data={"username_or_email": "alice_pdf@securescan.ai", "password": "SecurePassword2026!"}, follow_redirects=True)
+        resp = client.post("/reports/combined", data={
+            "scan_ids": [scan1.id, scan2_id],
+        })
+        assert resp.status_code == 200
+        assert resp.mimetype == "application/pdf"
+        assert resp.data.startswith(b"%PDF-")
+        assert len(resp.data) > 3000
+
+
 if __name__ == "__main__":
     pytest.main(["-v", __file__])
