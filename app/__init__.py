@@ -8,9 +8,9 @@ hardened security response headers, and implements custom error handlers.
 
 import os
 from pathlib import Path
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, render_template
 from config import config_by_name
-from app.extensions import db, migrate, login_manager, csrf
+from app.extensions import db, migrate, login_manager, csrf, limiter
 
 # Import Blueprints
 from app.main import main_bp
@@ -49,6 +49,7 @@ def create_app(config_name=None):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
 
     # Import models so Alembic/SQLAlchemy detects metadata
     from app import models
@@ -89,39 +90,80 @@ def create_app(config_name=None):
         # Permissions Policy: disable sensitive hardware APIs
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
 
+        # HTTP Strict Transport Security (HSTS) when operating in production or HTTPS
+        if not app.debug or request.is_secure:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
         return response
 
+    # Helper function to detect client expectation
+    def _prefers_json() -> bool:
+        return (
+            request.is_json
+            or request.headers.get("Accept") == "application/json"
+            or request.path.startswith("/api/")
+        )
+
     # 6. Global Security Error Handlers (CWE-209 Info Exposure Mitigation)
+    @app.errorhandler(400)
+    def bad_request_error(error):
+        if _prefers_json():
+            return jsonify({
+                "error": "Bad Request",
+                "message": "The client submitted an invalid or malformed request payload.",
+                "status_code": 400,
+            }), 400
+        return render_template("errors/400.html"), 400
+
     @app.errorhandler(403)
     def forbidden_error(error):
-        return jsonify({
-            "error": "Forbidden",
-            "message": "Access denied. You do not possess the required security privileges.",
-            "status_code": 403,
-        }), 403
+        if _prefers_json():
+            return jsonify({
+                "error": "Forbidden",
+                "message": "Access denied. You do not possess the required security privileges.",
+                "status_code": 403,
+            }), 403
+        return render_template("errors/403.html"), 403
 
     @app.errorhandler(404)
     def not_found_error(error):
-        return jsonify({
-            "error": "Not Found",
-            "message": "The requested security endpoint or resource does not exist.",
-            "status_code": 404,
-        }), 404
+        if _prefers_json():
+            return jsonify({
+                "error": "Not Found",
+                "message": "The requested security endpoint or resource does not exist.",
+                "status_code": 404,
+            }), 404
+        return render_template("errors/404.html"), 404
 
     @app.errorhandler(413)
     def payload_too_large_error(error):
-        return jsonify({
-            "error": "Payload Too Large",
-            "message": f"Uploaded file exceeds maximum allowed threshold ({app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)} MB).",
-            "status_code": 413,
-        }), 413
+        msg = f"Uploaded file exceeds maximum allowed threshold ({app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)} MB)."
+        if _prefers_json():
+            return jsonify({
+                "error": "Payload Too Large",
+                "message": msg,
+                "status_code": 413,
+            }), 413
+        return render_template("errors/400.html", message=msg), 413
+
+    @app.errorhandler(429)
+    def rate_limit_error(error):
+        if _prefers_json():
+            return jsonify({
+                "error": "Too Many Requests",
+                "message": "Request rate limit exceeded. Please back off before retrying.",
+                "status_code": 429,
+            }), 429
+        return render_template("errors/429.html"), 429
 
     @app.errorhandler(500)
     def internal_server_error(error):
-        return jsonify({
-            "error": "Internal Server Error",
-            "message": "An unexpected server-side error occurred. Audit logs have captured the event.",
-            "status_code": 500,
-        }), 500
+        if _prefers_json():
+            return jsonify({
+                "error": "Internal Server Error",
+                "message": "An unexpected server-side error occurred. Audit logs have captured the event.",
+                "status_code": 500,
+            }), 500
+        return render_template("errors/500.html"), 500
 
     return app

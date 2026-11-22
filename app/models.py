@@ -196,5 +196,15 @@ class ActivityLog(db.Model):
         nullable=False,
     )
 
+    def __init__(self, **kwargs):
+        """Sanitize details and action attributes against CRLF Log Injection (CWE-117)."""
+        if "details" in kwargs and kwargs["details"]:
+            sanitized = str(kwargs["details"]).replace("\r", " ").replace("\n", " ").strip()
+            kwargs["details"] = sanitized[:255]
+        if "action" in kwargs and kwargs["action"]:
+            sanitized_act = str(kwargs["action"]).replace("\r", "").replace("\n", "").strip()
+            kwargs["action"] = sanitized_act[:64]
+        super().__init__(**kwargs)
+
     def __repr__(self) -> str:
         return f"<ActivityLog id={self.id} action='{self.action}' user_id={self.user_id}>"

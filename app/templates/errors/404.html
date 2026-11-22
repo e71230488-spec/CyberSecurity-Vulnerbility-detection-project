@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}404 - Resource Not Found{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card bg-dark border-secondary p-5 shadow-lg">
+                <div class="display-1 fw-bold text-info mb-3">404</div>
+                <h2 class="h4 text-light mb-3">Target Resource Not Found</h2>
+                <p class="text-muted mb-4">
+                    The requested URL endpoint, vulnerability record, or scan artifact does not exist on this security platform or may have been deleted.
+                </p>
+                <div>
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-cyan px-4">
+                        <i class="bi bi-arrow-left me-1"></i>Back to Safety
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

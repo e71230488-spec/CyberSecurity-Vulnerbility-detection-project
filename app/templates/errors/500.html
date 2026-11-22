@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}500 - System Error{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card bg-dark border-secondary p-5 shadow-lg">
+                <div class="display-1 fw-bold text-danger mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>500</div>
+                <h2 class="h4 text-light mb-3">Internal Operational Fault</h2>
+                <p class="text-muted mb-4">
+                    An unexpected server-side execution fault occurred. Detailed error forensics have been withheld to mitigate information disclosure (CWE-209). Security incident logs have recorded the occurrence.
+                </p>
+                <div>
+                    <a href="{{ url_for('main.index') }}" class="btn btn-outline-cyan px-4">
+                        <i class="bi bi-house-door me-1"></i>Return to Homepage
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

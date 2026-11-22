@@ -21,7 +21,7 @@ from flask import render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models import Scan, Vulnerability, ActivityLog
 from app.scanners import scanners_bp
 from app.scanners.forms import WebsiteScanForm, SourceCodeScanForm
@@ -99,6 +99,7 @@ def dashboard():
 
 
 @scanners_bp.route("/website", methods=["GET", "POST"])
+@limiter.limit("30 per minute")
 @login_required
 def website_scan():
     """
@@ -185,6 +186,7 @@ def website_scan():
 
 
 @scanners_bp.route("/code", methods=["GET", "POST"])
+@limiter.limit("30 per minute")
 @login_required
 def code_scan():
     """

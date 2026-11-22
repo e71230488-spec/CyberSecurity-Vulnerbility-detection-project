@@ -2,93 +2,413 @@
 
 {% block title %}Admin Security Operations Console{% endblock %}
 
+{% block extra_css %}
+<style>
+    .admin-card {
+        background-color: #121824;
+        border: 1px solid #1f2937;
+        border-radius: 0.5rem;
+    }
+    .admin-card-header {
+        background-color: #1a2234;
+        border-bottom: 1px solid #1f2937;
+        font-weight: 600;
+    }
+    .telemetry-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+    }
+    .telemetry-online { background-color: #10b981; box-shadow: 0 0 8px #10b981; }
+    .telemetry-warning { background-color: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+    .telemetry-offline { background-color: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .progress-bar-custom { background: linear-gradient(90deg, #06b6d4, #3b82f6); }
+    .table-dark-custom {
+        --bs-table-bg: transparent;
+        --bs-table-striped-bg: rgba(255, 255, 255, 0.02);
+        --bs-table-hover-bg: rgba(255, 255, 255, 0.04);
+        color: #e2e8f0;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- Header Section -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
-            <h1 class="h3 text-light mb-1">
-                <i class="bi bi-shield-lock-fill text-warning me-2"></i>Admin Security Operations Console
-            </h1>
-            <p class="text-muted small mb-0">System-wide vulnerability telemetry, user lifecycle governance, and engine configuration.</p>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-shield-lock-fill me-1"></i>ADMIN CONSOLE</span>
+                <span class="text-muted small">Governance & Threat Infrastructure</span>
+            </div>
+            <h1 class="h3 text-light mt-1 mb-0">System Security Operations Center</h1>
         </div>
         <div class="d-flex gap-2">
             <a href="{{ url_for('admin.scanner_rules') }}" class="btn btn-outline-info btn-sm">
-                <i class="bi bi-sliders me-1"></i>Scanner Rules
+                <i class="bi bi-sliders me-1"></i>Scanner Rule Engine
             </a>
             <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left me-1"></i>Analyst Dashboard
+                <i class="bi bi-speedometer2 me-1"></i>Analyst View
             </a>
         </div>
     </div>
 
-    <!-- Health Telemetry Cards -->
+    <!-- Operational Telemetry Bar -->
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="card bg-dark border-secondary h-100">
+            <div class="card admin-card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-muted small text-uppercase">Database Telemetry</span>
-                        <span class="badge {% if health.database.healthy %}bg-success{% else %}bg-danger{% endif %}">
-                            {{ health.database.status }}
+                        <span class="text-muted small text-uppercase fw-semibold">Database Engine</span>
+                        {% if health.database.healthy %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                            <span class="telemetry-indicator telemetry-online"></span>HEALTHY
                         </span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                            <span class="telemetry-indicator telemetry-offline"></span>DEGRADED
+                        </span>
+                        {% endif %}
                     </div>
-                    <div class="h5 text-light mt-2 mb-0">SQLite Engine</div>
-                    <small class="text-muted">WAL mode persistence active</small>
+                    <div class="h5 text-light mt-2 mb-1">SQLite Engine</div>
+                    <div class="small text-muted">WAL mode persistence &bull; {{ health.database.status }}</div>
                 </div>
             </div>
         </div>
+
         <div class="col-md-4">
-            <div class="card bg-dark border-secondary h-100">
+            <div class="card admin-card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-muted small text-uppercase">ML Inference Engine</span>
-                        <span class="badge {% if health.ml_engine.loaded %}bg-success{% else %}bg-warning text-dark{% endif %}">
-                            {% if health.ml_engine.loaded %}Active{% else %}Offline{% endif %}
+                        <span class="text-muted small text-uppercase fw-semibold">ML Inference Service</span>
+                        {% if health.ml_engine.loaded %}
+                        <span class="badge bg-info-subtle text-info border border-info-subtle">
+                            <span class="telemetry-indicator telemetry-online"></span>ONLINE
                         </span>
+                        {% else %}
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                            <span class="telemetry-indicator telemetry-warning"></span>OFFLINE
+                        </span>
+                        {% endif %}
                     </div>
-                    <div class="h5 text-light mt-2 mb-0">{{ health.ml_engine.active_model }}</div>
-                    <small class="text-muted">Scikit-learn Random Forest Pipeline</small>
+                    <div class="h5 text-light mt-2 mb-1">{{ health.ml_engine.active_model }}</div>
+                    <div class="small text-muted">Scikit-learn Multi-modal Pipeline</div>
                 </div>
             </div>
         </div>
+
         <div class="col-md-4">
-            <div class="card bg-dark border-secondary h-100">
+            <div class="card admin-card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-muted small text-uppercase">Disk Storage Space</span>
-                        <span class="badge bg-info text-dark">{{ health.disk.free_gb }} GB Free</span>
+                        <span class="text-muted small text-uppercase fw-semibold">Instance Storage Volume</span>
+                        <span class="badge bg-secondary text-light">{{ health.disk.free_gb }} GB Available</span>
                     </div>
-                    <div class="h5 text-light mt-2 mb-0">{{ health.disk.used_percent }}% Used</div>
-                    <small class="text-muted">Instance & artifact volume partition</small>
+                    <div class="h5 text-light mt-2 mb-1">{{ health.disk.used_percent }}% Used</div>
+                    <div class="progress mt-2" style="height: 6px;">
+                        <div class="progress-bar progress-bar-custom" role="progressbar" style="width: {{ health.disk.used_percent }}%;"></div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Aggregate Metrics Overview -->
+    <!-- Platform Aggregate Metrics -->
     <div class="row g-3 mb-4">
         <div class="col-md-3">
-            <div class="card bg-dark border-secondary text-center p-3">
-                <div class="display-6 fw-bold text-cyan">{{ metrics.total_users }}</div>
-                <div class="text-muted small text-uppercase mt-1">Total Users ({{ metrics.active_users }} Active)</div>
+            <div class="card admin-card text-center p-3">
+                <div class="text-muted small text-uppercase fw-semibold">Registered Users</div>
+                <div class="display-6 fw-bold text-cyan mt-1">{{ metrics.total_users }}</div>
+                <div class="small text-success mt-1"><i class="bi bi-person-check-fill me-1"></i>{{ metrics.active_users }} Active Accounts</div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card bg-dark border-secondary text-center p-3">
-                <div class="display-6 fw-bold text-info">{{ metrics.total_scans }}</div>
-                <div class="text-muted small text-uppercase mt-1">Total Scans ({{ metrics.website_scans }} Web / {{ metrics.code_scans }} SAST)</div>
+            <div class="card admin-card text-center p-3">
+                <div class="text-muted small text-uppercase fw-semibold">Security Scans Executed</div>
+                <div class="display-6 fw-bold text-info mt-1">{{ metrics.total_scans }}</div>
+                <div class="small text-muted mt-1">{{ metrics.website_scans }} Web &bull; {{ metrics.code_scans }} SAST</div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card bg-dark border-secondary text-center p-3">
-                <div class="display-6 fw-bold text-danger">{{ metrics.critical_vulns }}</div>
-                <div class="text-muted small text-uppercase mt-1">Critical Vulnerabilities</div>
+            <div class="card admin-card text-center p-3">
+                <div class="text-muted small text-uppercase fw-semibold">Total Vulnerabilities</div>
+                <div class="display-6 fw-bold text-light mt-1">{{ metrics.total_vulns }}</div>
+                <div class="small text-danger mt-1"><i class="bi bi-exclamation-octagon-fill me-1"></i>{{ metrics.critical_vulns }} Critical Severity</div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card bg-dark border-secondary text-center p-3">
-                <div class="display-6 fw-bold text-warning">{{ metrics.high_vulns }}</div>
-                <div class="text-muted small text-uppercase mt-1">High Severity Findings</div>
+            <div class="card admin-card text-center p-3">
+                <div class="text-muted small text-uppercase fw-semibold">Elevated Threats</div>
+                <div class="display-6 fw-bold text-warning mt-1">{{ metrics.high_vulns }}</div>
+                <div class="small text-warning mt-1"><i class="bi bi-shield-exclamation me-1"></i>High Severity Findings</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: User Lifecycle & Role Governance -->
+    <div class="card admin-card mb-4">
+        <div class="card-header admin-card-header d-flex justify-content-between align-items-center py-3">
+            <span class="text-light"><i class="bi bi-people-fill text-info me-2"></i>User Accounts & Access Governance</span>
+            <span class="badge bg-secondary">{{ users|length }} User Accounts</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark-custom table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="ps-3">User</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Created</th>
+                            <th class="text-end pe-3">Privilege Controls</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-semibold text-light">{{ u.username }}</div>
+                                <div class="small text-muted font-monospace">{{ u.email }}</div>
+                            </td>
+                            <td>
+                                {% if u.role == 'admin' %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-shield-fill me-1"></i>Admin</span>
+                                {% else %}
+                                <span class="badge bg-info-subtle text-info border border-info-subtle">Analyst</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.is_active %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                                {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Deactivated</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">
+                                {% if u.last_login %}
+                                {{ u.last_login.strftime('%Y-%m-%d %H:%M') }}
+                                {% else %}
+                                <span class="fst-italic">Never</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td class="text-end pe-3">
+                                {% if u.id == current_user.id %}
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary" title="Self-protection guard prevents modifying your own admin account">
+                                    <i class="bi bi-lock-fill me-1"></i>Current Account
+                                </span>
+                                {% else %}
+                                <div class="btn-group btn-group-sm">
+                                    <form method="POST" action="{{ url_for('admin.toggle_user_role', user_id=u.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <button type="submit" class="btn btn-outline-warning btn-sm" title="Toggle Admin/Analyst role">
+                                            {% if u.role == 'admin' %}Demote{% else %}Promote{% endif %}
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" class="d-inline ms-1">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <button type="submit" class="btn {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %} btn-sm">
+                                            {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: Machine Learning Models Registry -->
+    <div class="card admin-card mb-4">
+        <div class="card-header admin-card-header d-flex justify-content-between align-items-center py-3">
+            <span class="text-light"><i class="bi bi-cpu-fill text-cyan me-2"></i>Machine Learning Model Artifact Registry</span>
+            <span class="badge bg-secondary">{{ ml_models|length }} Models Registered</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark-custom table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="ps-3">Model Name</th>
+                            <th>Algorithm</th>
+                            <th>Version</th>
+                            <th>Accuracy</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>Status</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if ml_models %}
+                            {% for m in ml_models %}
+                            <tr>
+                                <td class="ps-3 fw-semibold text-light">{{ m.name }}</td>
+                                <td class="font-monospace small text-muted">{{ m.algorithm }}</td>
+                                <td><span class="badge bg-dark border border-secondary">v{{ m.version }}</span></td>
+                                <td class="text-success fw-bold">{{ "%.3f"|format(m.accuracy) }}</td>
+                                <td>{{ "%.3f"|format(m.precision) }}</td>
+                                <td>{{ "%.3f"|format(m.recall) }}</td>
+                                <td class="text-cyan fw-bold">{{ "%.3f"|format(m.f1_score) }}</td>
+                                <td>
+                                    {% if m.is_active %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="bi bi-check-circle-fill me-1"></i>ACTIVE
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary">STANDBY</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-3">
+                                    {% if m.is_active %}
+                                    <button class="btn btn-sm btn-success" disabled>Current Active</button>
+                                    {% else %}
+                                    <form method="POST" action="{{ url_for('admin.activate_ml_model', model_id=m.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <button type="submit" class="btn btn-outline-cyan btn-sm">Set as Active</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-3">No ML models registered in SQLite registry.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Section: Global Recent Scans Monitor -->
+        <div class="col-lg-6">
+            <div class="card admin-card h-100">
+                <div class="card-header admin-card-header d-flex justify-content-between align-items-center py-3">
+                    <span class="text-light"><i class="bi bi-radar text-warning me-2"></i>Global Scan Monitor</span>
+                    <a href="{{ url_for('scanners.scan_history') }}" class="btn btn-sm btn-link text-decoration-none text-muted p-0">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom table-hover align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-3">Target</th>
+                                    <th>Type</th>
+                                    <th>Severity</th>
+                                    <th>Risk</th>
+                                    <th class="text-end pe-3">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if recent_scans %}
+                                    {% for s in recent_scans %}
+                                    <tr>
+                                        <td class="ps-3">
+                                            <div class="text-truncate text-light" style="max-width: 180px;" title="{{ s.target }}">
+                                                {{ s.target }}
+                                            </div>
+                                            <small class="text-muted">{{ s.created_at.strftime('%m-%d %H:%M') }}</small>
+                                        </td>
+                                        <td>
+                                            {% if s.scan_type == 'website' %}
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-globe2 me-1"></i>Web</span>
+                                            {% else %}
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle"><i class="bi bi-file-code me-1"></i>SAST</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if 'Critical' in s.overall_severity %}
+                                            <span class="badge bg-danger">Critical</span>
+                                            {% elif 'High' in s.overall_severity %}
+                                            <span class="badge bg-warning text-dark">High</span>
+                                            {% elif 'Moderate' in s.overall_severity %}
+                                            <span class="badge bg-info text-dark">Moderate</span>
+                                            {% else %}
+                                            <span class="badge bg-success">Low</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="font-monospace fw-bold {% if s.risk_score >= 8 %}text-danger{% elif s.risk_score >= 5 %}text-warning{% else %}text-success{% endif %}">
+                                            {{ "%.1f"|format(s.risk_score) }}
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <a href="{{ url_for('scanners.scan_results', scan_id=s.id) }}" class="btn btn-sm btn-outline-light">
+                                                <i class="bi bi-arrow-right"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">No scans recorded yet.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section: Security Audit Log Viewer -->
+        <div class="col-lg-6">
+            <div class="card admin-card h-100">
+                <div class="card-header admin-card-header d-flex justify-content-between align-items-center py-3">
+                    <span class="text-light"><i class="bi bi-journal-text text-success me-2"></i>Security Audit Log Timeline</span>
+                    <span class="badge bg-secondary">{{ recent_logs|length }} Events</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-dark-custom table-hover align-middle mb-0">
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th class="ps-3">Timestamp</th>
+                                    <th>Action</th>
+                                    <th>Details</th>
+                                    <th class="pe-3">IP</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if recent_logs %}
+                                    {% for log in recent_logs %}
+                                    <tr>
+                                        <td class="ps-3 text-muted small font-monospace">
+                                            {{ log.timestamp.strftime('%H:%M:%S') }}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-dark border border-secondary text-cyan font-monospace small">
+                                                {{ log.action }}
+                                            </span>
+                                        </td>
+                                        <td class="small text-light" style="max-width: 200px;">
+                                            <div class="text-truncate" title="{{ log.details }}">
+                                                {{ log.details }}
+                                            </div>
+                                        </td>
+                                        <td class="pe-3 text-muted small font-monospace">
+                                            {{ log.ip_address or 'local' }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-3">No audit activity logged.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

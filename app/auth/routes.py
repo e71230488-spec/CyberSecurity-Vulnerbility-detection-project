@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from flask import render_template, redirect, url_for, flash, request, abort, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models import User, ActivityLog
 from app.auth import auth_bp
 from app.auth.forms import LoginForm, RegistrationForm, ProfileUpdateForm
@@ -59,6 +59,7 @@ def register():
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("10 per minute")
 def login():
     """User authentication and session initiation endpoint."""
     if current_user.is_authenticated:

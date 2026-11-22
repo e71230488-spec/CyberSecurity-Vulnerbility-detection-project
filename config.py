@@ -40,6 +40,9 @@ class Config:
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = 3600  # Token valid for 1 hour
 
+    # Rate Limiting Controls (Anti-Brute Force & DoS Defense)
+    RATELIMIT_ENABLED = True
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""
@@ -66,6 +69,7 @@ class TestingConfig(Config):
     DEBUG = True
     TESTING = True
     WTF_CSRF_ENABLED = False  # Disable CSRF in tests for programmatic testing
+    RATELIMIT_ENABLED = False  # Disable rate limiting during automated test execution
     SESSION_COOKIE_SECURE = False
     REMEMBER_COOKIE_SECURE = False
 
