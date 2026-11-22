@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Static Code Analysis (SAST){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Header Banner -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h2 class="fw-bold text-light mb-1">
+                    <i class="bi bi-file-earmark-code-fill text-warning me-2"></i>Static Application Security Testing (SAST)
+                </h2>
+                <p class="text-secondary small mb-0">
+                    AST-level Python source code vulnerability scanner powered by Bandit
+                </p>
+            </div>
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Back to Console
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <!-- Form Column -->
+            <div class="col-lg-7">
+                <div class="card card-cyber p-4">
+                    <h5 class="fw-bold text-light mb-3">Submit Python Code for Analysis</h5>
+
+                    <form method="POST" action="{{ url_for('scanners.code_scan') }}" enctype="multipart/form-data" id="codeScanForm" novalidate>
+                        {{ form.hidden_tag() }}
+
+                        <!-- Target Identifier -->
+                        <div class="mb-3">
+                            <label for="target_name" class="form-label text-secondary small fw-bold">
+                                MODULE / SERVICE IDENTIFIER (OPTIONAL)
+                            </label>
+                            {{ form.target_name }}
+                            <div class="form-text text-secondary small">
+                                Name of the module or service being analyzed (e.g., <code>PaymentGateway.py</code>).
+                            </div>
+                            {% for error in form.target_name.errors %}
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Dual Input Mode Tabs -->
+                        <ul class="nav nav-tabs border-secondary mb-3" id="sastTab" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active text-light" id="snippet-tab" data-bs-toggle="tab" data-bs-target="#snippet-panel" type="button" role="tab">
+                                    <i class="bi bi-code-slash me-1 text-cyan"></i>Paste Code Snippet
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link text-light" id="file-tab" data-bs-toggle="tab" data-bs-target="#file-panel" type="button" role="tab">
+                                    <i class="bi bi-upload me-1 text-warning"></i>Upload .py File
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content mb-3" id="sastTabContent">
+                            <!-- Snippet Panel -->
+                            <div class="tab-pane fade show active" id="snippet-panel" role="tabpanel">
+                                <label for="code_snippet" class="form-label text-secondary small fw-bold">
+                                    PYTHON SOURCE CODE
+                                </label>
+                                {{ form.code_snippet }}
+                                {% for error in form.code_snippet.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- File Upload Panel -->
+                            <div class="tab-pane fade" id="file-panel" role="tabpanel">
+                                <label for="code_file" class="form-label text-secondary small fw-bold">
+                                    SELECT PYTHON SOURCE FILE
+                                </label>
+                                {{ form.code_file }}
+                                <div class="form-text text-secondary small">
+                                    Upload single Python (<code>.py</code>) file up to 16MB.
+                                </div>
+                                {% for error in form.code_file.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Legal Authorization Checkbox -->
+                        <div class="card bg-dark border-secondary p-3 mb-4">
+                            <div class="form-check">
+                                {{ form.confirm_authorization(class="form-check-input") }}
+                                <label class="form-check-label small text-secondary" for="confirm_authorization">
+                                    <strong class="text-light">Authorization Affirmation:</strong> 
+                                    I certify that I am authorized to perform security analysis on this source code.
+                                </label>
+                            </div>
+                            {% for error in form.confirm_authorization.errors %}
+                            <div class="text-danger small mt-2">
+                                <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Submit Button with Progress Spinner -->
+                        <button type="submit" class="btn btn-warning text-dark fw-bold w-100 py-2 shadow-sm" id="submitCodeBtn">
+                            <span id="btnCodeIcon"><i class="bi bi-cpu-fill me-1"></i></span>
+                            <span id="btnCodeSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                            <span id="btnCodeText">Execute AST Static Code Analysis</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Auditor Rules & Scope Column -->
+            <div class="col-lg-5">
+                <div class="card card-cyber p-4 h-100">
+                    <h6 class="fw-bold text-light mb-3">
+                        <i class="bi bi-shield-check text-cyan me-2"></i>SAST Detection Capabilities
+                    </h6>
+                    <ul class="list-unstyled small text-secondary d-flex flex-column gap-3 mb-0">
+                        <li class="d-flex align-items-start">
+                            <i class="bi bi-database-fill-slash text-danger me-2 fs-5"></i>
+                            <div>
+                                <strong class="text-light">SQL Injection (CWE-89):</strong>
+                                Detects dangerous string formatting and concatenation in database queries (Bandit B608).
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start">
+                            <i class="bi bi-terminal-x text-danger me-2 fs-5"></i>
+                            <div>
+                                <strong class="text-light">Command Injection (CWE-78):</strong>
+                                Identifies vulnerable <code>subprocess</code> invocations with <code>shell=True</code> or <code>os.system</code>.
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start">
+                            <i class="bi bi-key-fill text-warning me-2 fs-5"></i>
+                            <div>
+                                <strong class="text-light">Hardcoded Secrets (CWE-798):</strong>
+                                Flags embedded passwords, API tokens, and cryptographic keys in source code.
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start">
+                            <i class="bi bi-box-seam text-warning me-2 fs-5"></i>
+                            <div>
+                                <strong class="text-light">Insecure Deserialization (CWE-502):</strong>
+                                Flags untrusted <code>pickle</code> or <code>yaml.load()</code> usage causing arbitrary code execution.
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start">
+                            <i class="bi bi-code-square text-info me-2 fs-5"></i>
+                            <div>
+                                <strong class="text-light">Dynamic Code Execution (CWE-95):</strong>
+                                Flags direct execution via <code>eval()</code> or <code>exec()</code> functions.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById("codeScanForm").addEventListener("submit", function() {
+        const btn = document.getElementById("submitCodeBtn");
+        const icon = document.getElementById("btnCodeIcon");
+        const spinner = document.getElementById("btnCodeSpinner");
+        const text = document.getElementById("btnCodeText");
+
+        btn.classList.add("disabled");
+        icon.classList.add("d-none");
+        spinner.classList.remove("d-none");
+        text.innerText = "Analyzing Abstract Syntax Tree...";
+    });
+</script>
+{% endblock %}
