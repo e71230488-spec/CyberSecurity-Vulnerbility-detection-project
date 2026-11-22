@@ -4,12 +4,12 @@
 
 {% block content %}
 <!-- Dashboard Header & Target Actions -->
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 animate-fade-in">
     <div>
         <div class="d-flex align-items-center gap-2">
             <h2 class="fw-bold text-light mb-0">Security Operations Console</h2>
-            <span class="badge bg-dark border border-secondary text-cyan px-2 py-1 small">
-                <i class="bi bi-shield-fill-check me-1"></i>Active Telemetry
+            <span class="badge bg-dark border border-secondary text-cyan px-2 py-1 small d-inline-flex align-items-center">
+                <span class="live-status-dot me-2"></span>Active Telemetry
             </span>
         </div>
         <p class="text-secondary small mb-0 mt-1">
@@ -19,7 +19,7 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('scanners.dashboard') }}" class="btn btn-info text-dark fw-bold btn-sm px-3 shadow-sm">
-            <i class="bi bi-radar me-1"></i>New Target Scan
+            <i class="bi bi-radar radar-spin me-1"></i>New Target Scan
         </a>
         <a href="{{ url_for('reporting.list_reports') }}" class="btn btn-outline-secondary btn-sm px-3">
             <i class="bi bi-file-earmark-bar-graph me-1"></i>Audit Reports
@@ -30,7 +30,7 @@
 <!-- =========================================================================
      KPI SUMMARY CARDS (DYNAMIC ZERO-HARDCODING)
      ========================================================================= -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 animate-fade-in delay-1">
     <!-- Card 1: Total Scans -->
     <div class="col-sm-6 col-xl-3">
         <div class="card card-cyber kpi-card kpi-total h-100">
@@ -82,7 +82,7 @@
 </div>
 
 <!-- Second Row of Severity Counts (Medium, Low, Info) -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 animate-fade-in delay-2">
     <div class="col-sm-4">
         <div class="card card-cyber kpi-card kpi-medium h-100">
             <div class="kpi-title">Medium Severity</div>
@@ -112,7 +112,7 @@
 <!-- =========================================================================
      DATA VISUALIZATION: SEVERITY DISTRIBUTION & POSTURE BREAKDOWN
      ========================================================================= -->
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 animate-fade-in delay-3">
     <!-- Chart Container -->
     <div class="col-lg-6">
         <div class="card card-cyber h-100 p-4">
@@ -224,7 +224,7 @@
 <!-- =========================================================================
      RECENT SCANNING ACTIVITY TABLE & EMPTY STATE
      ========================================================================= -->
-<div class="card card-cyber p-4">
+<div class="card card-cyber p-4 animate-fade-in delay-4">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h5 class="fw-bold text-light mb-0">
             <i class="bi bi-clock-history text-cyan me-2"></i>Recent Scanning Audits

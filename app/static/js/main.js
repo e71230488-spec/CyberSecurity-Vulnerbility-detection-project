@@ -143,4 +143,35 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }, 5000);
     });
+
+    // -------------------------------------------------------------------------
+    // 4. Smooth KPI Number Counter Animation
+    // -------------------------------------------------------------------------
+    const kpiElements = document.querySelectorAll(".kpi-value, .display-6");
+    kpiElements.forEach(function (el) {
+        const textVal = el.innerText.trim();
+        const targetNumber = parseFloat(textVal);
+        if (!isNaN(targetNumber) && targetNumber > 0) {
+            const isDecimal = textVal.includes(".");
+            const duration = 800; // ms
+            const startTime = performance.now();
+
+            function step(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // Ease out cubic
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                const current = targetNumber * easeOut;
+
+                el.innerText = isDecimal ? current.toFixed(1) : Math.floor(current);
+
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    el.innerText = textVal;
+                }
+            }
+            requestAnimationFrame(step);
+        }
+    });
 });
