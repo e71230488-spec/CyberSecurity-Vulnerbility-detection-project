@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Scanner Rule Configuration{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 text-light mb-1">
+                <i class="bi bi-sliders text-info me-2"></i>Scanner Rule Configuration
+            </h1>
+            <p class="text-muted small mb-0">Enable or disable specific security checks across passive web and SAST engines.</p>
+        </div>
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to Admin Console
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Web Scanner Rules -->
+        <div class="col-lg-6">
+            <div class="card bg-dark border-secondary h-100">
+                <div class="card-header border-secondary d-flex align-items-center">
+                    <i class="bi bi-globe2 text-cyan me-2"></i>
+                    <span class="fw-semibold text-light">Passive Web Security Scanner</span>
+                </div>
+                <div class="card-body">
+                    {% for key, rule in rules.web_scanner.items() %}
+                    <div class="border border-secondary rounded p-3 mb-3 bg-body-tertiary">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="text-light mb-1">{{ rule.name }}</h6>
+                            <form method="POST" action="{{ url_for('admin.scanner_rules') }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <input type="hidden" name="scanner_type" value="web_scanner"/>
+                                <input type="hidden" name="rule_key" value="{{ key }}"/>
+                                <input type="hidden" name="enabled" value="{% if rule.enabled %}false{% else %}true{% endif %}"/>
+                                <button type="submit" class="btn btn-sm {% if rule.enabled %}btn-success{% else %}btn-outline-secondary{% endif %}">
+                                    {% if rule.enabled %}Enabled{% else %}Disabled{% endif %}
+                                </button>
+                            </form>
+                        </div>
+                        <p class="text-muted small mb-1">{{ rule.description }}</p>
+                        <span class="badge bg-secondary">{{ rule.severity }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Code Scanner Rules -->
+        <div class="col-lg-6">
+            <div class="card bg-dark border-secondary h-100">
+                <div class="card-header border-secondary d-flex align-items-center">
+                    <i class="bi bi-file-earmark-code text-warning me-2"></i>
+                    <span class="fw-semibold text-light">Static Code Analyzer (SAST)</span>
+                </div>
+                <div class="card-body">
+                    {% for key, rule in rules.code_scanner.items() %}
+                    <div class="border border-secondary rounded p-3 mb-3 bg-body-tertiary">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="text-light mb-1">{{ rule.name }}</h6>
+                            <form method="POST" action="{{ url_for('admin.scanner_rules') }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <input type="hidden" name="scanner_type" value="code_scanner"/>
+                                <input type="hidden" name="rule_key" value="{{ key }}"/>
+                                <input type="hidden" name="enabled" value="{% if rule.enabled %}false{% else %}true{% endif %}"/>
+                                <button type="submit" class="btn btn-sm {% if rule.enabled %}btn-success{% else %}btn-outline-secondary{% endif %}">
+                                    {% if rule.enabled %}Enabled{% else %}Disabled{% endif %}
+                                </button>
+                            </form>
+                        </div>
+                        <p class="text-muted small mb-1">{{ rule.description }}</p>
+                        <span class="badge bg-secondary">{{ rule.severity }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

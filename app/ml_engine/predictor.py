@@ -32,12 +32,12 @@ DEFAULT_MODEL_PATH = MODELS_DIR / "securescan_rf_v1.joblib"
 _CACHED_PIPELINE = None
 
 
-def load_model_pipeline(model_path: Optional[Path | str] = None) -> Any:
+def load_model_pipeline(model_path: Optional[Path | str] = None, force_reload: bool = False) -> Any:
     """
     Load and cache the trained Scikit-learn pipeline artifact.
     """
     global _CACHED_PIPELINE
-    if _CACHED_PIPELINE is not None:
+    if _CACHED_PIPELINE is not None and not force_reload and model_path is None:
         return _CACHED_PIPELINE
 
     target_path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
