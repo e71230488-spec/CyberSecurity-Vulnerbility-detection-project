@@ -1,0 +1,52 @@
+# ==============================================================================
+# SECURESCAN AI - GITIGNORE CONFIGURATION
+# ==============================================================================
+
+# Python Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+
+# Environment Variables & Secrets (CRITICAL: Never commit to Git)
+.env
+.env.*
+!.env.example
+
+# Python Bytecode & Cache Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+.coverage
+htmlcov/
+
+# Flask & SQLite Database Instance Directory
+instance/
+*.sqlite
+*.sqlite3
+*.db
+
+# User Uploads & Target Source Code Scans
+uploads/*
+!uploads/.gitkeep
+
+# Machine Learning Large Artifacts & Datasets
+ml_data/models/*.pkl
+ml_data/models/*.joblib
+ml_data/raw/*.csv
+ml_data/raw/*.json
+!ml_data/models/.gitkeep
+!ml_data/raw/.gitkeep
+!ml_data/processed/.gitkeep
+
+# Security & Static Analysis Output Reports
+bandit_report.*
+*.log
+
+# OS & Editor Artifacts
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
