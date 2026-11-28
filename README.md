@@ -1,13 +1,13 @@
 # SecureScan AI — Cybersecurity Vulnerability Detection & SAST Platform
 
-[![GitHub Pages Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-06b6d4?style=for-the-badge&logo=github)](https://e71230488-spec.github.io/securescan-ai-cybersecurity/)
+[![GitHub Pages Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-06b6d4?style=for-the-badge&logo=github)](https://e71230488-spec.github.io/CyberSecurity-Vulnerbility-detection-project/)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.0.3-000000?style=for-the-badge&logo=flask&logoColor=white)
 ![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-ML%20Risk%20Engine-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
 
 **SecureScan AI** is a modular, full-stack cybersecurity vulnerability assessment and Static Application Security Testing (SAST) platform built with **Python**, **Flask**, **SQLAlchemy**, **Bandit**, **Scikit-learn**, and **ReportLab**.
 
-> **Live Interactive Demo (GitHub Pages):** https://e71230488-spec.github.io/securescan-ai-cybersecurity/  
+> **Live Interactive Demo (GitHub Pages):** https://e71230488-spec.github.io/CyberSecurity-Vulnerbility-detection-project/  
 > *Since GitHub Pages hosts static HTML/CSS/JS only, the live link serves an interactive client-side Demo Mode featuring the Operations Dashboard, SSRF-guarded Website Auditor simulation, real client-side Multi-Language SAST rule engine, AI/ML Benchmark & Predictor Console, and JSON/CSV/Printable Report exports. Run the Flask server locally for full Bandit AST scanning, SQLite WAL persistence, and ReportLab PDF generation.*
 
 ---
@@ -50,8 +50,8 @@
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/e71230488-spec/securescan-ai-cybersecurity.git
-   cd securescan-ai-cybersecurity
+   git clone https://github.com/e71230488-spec/CyberSecurity-Vulnerbility-detection-project.git
+   cd CyberSecurity-Vulnerbility-detection-project
    ```
 
 2. **Create and activate a virtual environment**
