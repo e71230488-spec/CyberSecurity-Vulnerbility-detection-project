@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureScan AI - Interactive Operations Console (GitHub Pages Demo)</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- SecureScan AI Cybersecurity Operations Stylesheet -->
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .demo-banner-pill {
+            background: rgba(6, 182, 212, 0.12);
+            border: 1px solid rgba(6, 182, 212, 0.35);
+            color: #38bdf8;
+            border-radius: 999px;
+            padding: 0.3rem 0.85rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+        .code-editor-area {
+            font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+            font-size: 0.82rem;
+            background: #070b14;
+            color: #e2e8f0;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            line-height: 1.5;
+        }
+        .code-editor-area:focus {
+            background: #070b14;
+            color: #f8fafc;
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 0.2rem rgba(6, 182, 212, 0.18);
+        }
+        .token-bar-track {
+            height: 8px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .token-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #06b6d4, #3b82f6);
+        }
+        .nav-pill-item { cursor: pointer; }
+        .preset-chip {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .preset-chip:hover {
+            border-color: #06b6d4 !important;
+            color: #38bdf8 !important;
+        }
+        .bg-darkest { background-color: #080d1a !important; }
+        .text-cyan { color: #06b6d4 !important; }
+        .btn-cyan { background-color: #06b6d4; border-color: #06b6d4; color: #080d1a; }
+        .btn-cyan:hover { background-color: #22d3ee; border-color: #22d3ee; color: #080d1a; }
+        .btn-outline-cyan { border-color: rgba(6,182,212,0.5); color: #38bdf8; }
+        .btn-outline-cyan:hover { background-color: rgba(6,182,212,0.15); color: #fff; border-color: #06b6d4; }
+    </style>
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- =========================================================================
+             OPERATIONS SIDEBAR
+             ========================================================================= -->
+        <aside class="sidebar" id="sidebarNav">
+            <div class="brand-container">
+                <a href="#dashboard" class="text-decoration-none nav-switch" data-view="dashboard">
+                    <div class="brand-shield-icon">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <div class="brand-title">SecureScan AI</div>
+                    <div class="brand-tagline">Scan. Analyze. Secure.</div>
+                </a>
+            </div>
+
+            <div class="sidebar-nav-container">
+                <a class="nav-pill-item active" data-view="dashboard">
+                    <i class="bi bi-house-door-fill"></i>Dashboard
+                </a>
+                <a class="nav-pill-item" data-view="website-scan">
+                    <i class="bi bi-globe"></i>Website Scanner
+                </a>
+                <a class="nav-pill-item" data-view="code-scan">
+                    <i class="bi bi-code-slash"></i>Code Analyzer (SAST)
+                </a>
+                <a class="nav-pill-item" data-view="reports">
+                    <i class="bi bi-file-earmark-text"></i>Audit Reports
+                </a>
+                <a class="nav-pill-item" data-view="ml-intel">
+                    <i class="bi bi-cpu"></i>AI/ML Intelligence
+                </a>
+                <a class="nav-pill-item" data-view="history">
+                    <i class="bi bi-clock-history"></i>Scan History &amp; Diff
+                </a>
+                <a class="nav-pill-item" href="https://github.com/e71230488-spec/CyberSecurity-Vulnerbility-detection-project" target="_blank" rel="noopener">
+                    <i class="bi bi-github"></i>GitHub Repository
+                </a>
+            </div>
+
+            <!-- 3D Holographic Cyber Shield Footer -->
+            <div class="sidebar-hologram-box">
+                <div class="hologram-graphic-wrap">
+                    <div class="hologram-shield-center">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <div class="hologram-rings"></div>
+                </div>
+                <div class="hologram-title">AI-Powered Cybersecurity Platform</div>
+                <div class="hologram-version">v1.0.0 &bull; Interactive Demo</div>
+            </div>
+        </aside>
+
+        <!-- =========================================================================
+             CONTENT AREA
+             ========================================================================= -->
+        <div class="content-area">
+            <!-- Topbar Navigation -->
+            <header class="topbar-cyber sticky-top">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle Navigation">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div class="topbar-search-pill d-none d-sm-block">
+                        <i class="bi bi-search"></i>
+                        <input type="text" placeholder="Search scans, CWEs, targets..." id="topbarSearchInput">
+                    </div>
+                    <span class="demo-banner-pill d-none d-md-inline-flex" title="Running in static GitHub Pages Interactive Demo Mode">
+                        <i class="bi bi-broadcast"></i>Interactive Demo Mode
+                    </span>
+                </div>
+
+                <div class="topbar-actions-right">
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none d-sm-inline-flex align-items-center gap-1" id="resetDemoBtn" title="Reset Demo State">
+                        <i class="bi bi-arrow-counterclockwise"></i><span>Reset</span>
+                    </button>
+
+                    <div class="dropdown">
+                        <button class="notification-bell-btn border-0" data-bs-toggle="dropdown" aria-expanded="false" title="Active Security Alerts">
+                            <i class="bi bi-bell"></i>
+                            <span class="notification-counter-badge" id="alertCounterBadge">2</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-secondary p-2" style="min-width: 280px;">
+                            <li class="dropdown-header small text-cyan fw-bold">Live Telemetry Alerts</li>
+                            <li><hr class="dropdown-divider border-secondary"></li>
+                            <li class="px-2 py-1 small text-light"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Critical SAST finding in PaymentGateway.py</li>
+                            <li class="px-2 py-1 small text-light"><i class="bi bi-shield-exclamation text-warning me-2"></i>Missing CSP &amp; HSTS on demo-shop.example.com</li>
+                        </ul>
+                    </div>
+
+                    <div class="user-profile-chip">
+                        <div class="user-avatar-circle">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <div class="user-chip-text d-none d-md-block">
+                            <div class="user-chip-name">demo_analyst</div>
+                            <div class="user-chip-role">Security Analyst</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Dynamic View Container -->
+            <main class="container-fluid p-4 flex-grow-1">
+                <div id="liveAlertContainer"></div>
+
+                <!-- =========================================================
+                     VIEW 1: OPERATIONS DASHBOARD
+                     ========================================================= -->
+                <section id="view-dashboard" class="view-section active">
+                    <div class="welcome-hero-banner animate-fade-in">
+                        <div>
+                            <h2 class="welcome-title">Welcome back, Security Analyst! 👋</h2>
+                            <p class="welcome-subtitle">Interactive GitHub Pages Demo &bull; Real-time client-side SAST, passive web auditing &amp; ML risk scoring.</p>
+                        </div>
+                        <div class="welcome-status-group">
+                            <div class="welcome-shield-emblem">
+                                <i class="bi bi-shield-check"></i>
+                            </div>
+                            <div class="system-healthy-pill">
+                                <span class="healthy-pulse-dot"></span>
+                                <div>
+                                    <div class="healthy-title">System Healthy</div>
+                                    <div class="healthy-sub">ML Engine &amp; Rules Ready</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 4 KPI Sparkline Cards -->
+                    <div class="row g-3 mb-4 animate-fade-in delay-1">
+                        <div class="col-sm-6 col-xl-3">
+                            <div class="kpi-card-mockup">
+                                <div class="kpi-top-row">
+                                    <div class="kpi-icon-badge kpi-icon-blue"><i class="bi bi-globe"></i></div>
+                                    <div class="kpi-value-block">
+                                        <div class="kpi-number" id="kpiTotalScans">6</div>
+                                        <div class="kpi-label">Total Scans</div>
+                                    </div>
+                                    <div><span class="kpi-delta-tag delta-green">↑ 20%</span></div>
+                                </div>
+                                <svg class="kpi-sparkline-svg" viewBox="0 0 200 40" preserveAspectRatio="none">
+                                    <defs><linearGradient id="blueWaveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.3"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/></linearGradient></defs>
+                                    <path d="M 0,28 Q 25,12 50,22 T 100,16 T 150,24 T 200,10 L 200,40 L 0,40 Z" fill="url(#blueWaveGrad)"/>
+                                    <path d="M 0,28 Q 25,12 50,22 T 100,16 T 150,24 T 200,10" fill="none" stroke="#0ea5e9" stroke-width="2.5" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6 col-xl-3">
+                            <div class="kpi-card-mockup">
+                                <div class="kpi-top-row">
+                                    <div class="kpi-icon-badge kpi-icon-red"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                                    <div class="kpi-value-block">
+                                        <div class="kpi-number" id="kpiTotalVulns">18</div>
+                                        <div class="kpi-label">Vulnerabilities</div>
+                                    </div>
+                                    <div><span class="kpi-delta-tag delta-green">↑ 12%</span></div>
+                                </div>
+                                <svg class="kpi-sparkline-svg" viewBox="0 0 200 40" preserveAspectRatio="none">
+                                    <defs><linearGradient id="redWaveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444" stop-opacity="0.3"/><stop offset="100%" stop-color="#ef4444" stop-opacity="0"/></linearGradient></defs>
+                                    <path d="M 0,25 Q 30,10 60,26 T 120,14 T 170,22 T 200,12 L 200,40 L 0,40 Z" fill="url(#redWaveGrad)"/>
+                                    <path d="M 0,25 Q 30,10 60,26 T 120,14 T 170,22 T 200,12" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6 col-xl-3">
+                            <div class="kpi-card-mockup">
+                                <div class="kpi-top-row">
+                                    <div class="kpi-icon-badge kpi-icon-orange"><i class="bi bi-shield-exclamation"></i></div>
+                                    <div class="kpi-value-block">
+                                        <div class="kpi-number" id="kpiCriticalCount">3</div>
+                                        <div class="kpi-label">Critical Issues</div>
+                                    </div>
+                                    <div><span class="kpi-delta-tag delta-orange">Active</span></div>
+                                </div>
+                                <svg class="kpi-sparkline-svg" viewBox="0 0 200 40" preserveAspectRatio="none">
+                                    <defs><linearGradient id="orangeWaveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316" stop-opacity="0.3"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></linearGradient></defs>
+                                    <path d="M 0,30 Q 35,16 70,24 T 130,18 T 175,26 T 200,15 L 200,40 L 0,40 Z" fill="url(#orangeWaveGrad)"/>
+                                    <path d="M 0,30 Q 35,16 70,24 T 130,18 T 175,26 T 200,15" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6 col-xl-3">
+                            <div class="kpi-card-mockup">
+                                <div class="kpi-top-row">
+                                    <div class="kpi-icon-badge kpi-icon-gold"><i class="bi bi-star-fill"></i></div>
+                                    <div class="kpi-value-block">
+                                        <div class="kpi-number"><span id="kpiSecurityScore">74</span><span class="fs-6 fw-normal text-secondary">/100</span></div>
+                                        <div class="kpi-label">Security Score</div>
+                                    </div>
+                                    <div><span class="kpi-delta-tag delta-green">↑ 5%</span></div>
+                                </div>
+                                <svg class="kpi-sparkline-svg" viewBox="0 0 200 40" preserveAspectRatio="none">
+                                    <defs><linearGradient id="greenWaveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.3"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></linearGradient></defs>
+                                    <path d="M 0,26 Q 25,14 55,22 T 110,12 T 160,20 T 200,14 L 200,40 L 0,40 Z" fill="url(#greenWaveGrad)"/>
+                                    <path d="M 0,26 Q 25,14 55,22 T 110,12 T 160,20 T 200,14" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Middle Charts Row -->
+                    <div class="row g-4 mb-4 animate-fade-in delay-2">
+                        <div class="col-lg-5 col-xl-4">
+                            <div class="glass-panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i class="bi bi-bar-chart-fill text-cyan"></i>Vulnerability Distribution</div>
+                                </div>
+                                <div class="row align-items-center g-3">
+                                    <div class="col-6">
+                                        <div class="donut-wrapper-rel">
+                                            <canvas id="mockupDonutChart"></canvas>
+                                            <div class="donut-center-text">
+                                                <div class="donut-total-count" id="donutTotalCount">18</div>
+                                                <div class="donut-total-label">Total</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="d-flex flex-column" id="severityLegendList"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7 col-xl-8">
+                            <div class="glass-panel-card">
+                                <div class="panel-header flex-wrap gap-2">
+                                    <div class="panel-title"><i class="bi bi-graph-up-arrow text-cyan"></i>Scan Statistics</div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="d-flex align-items-center gap-3 small d-none d-md-flex">
+                                            <span class="d-flex align-items-center text-secondary"><span class="vuln-legend-dot" style="background-color:#0ea5e9;"></span>Website Scans</span>
+                                            <span class="d-flex align-items-center text-secondary"><span class="vuln-legend-dot" style="background-color:#10b981;"></span>Code Analysis</span>
+                                        </div>
+                                        <div class="timeframe-pill-group" id="statsTimeframeToggles">
+                                            <button type="button" class="timeframe-pill-btn active" data-period="this_month">This Month</button>
+                                            <button type="button" class="timeframe-pill-btn" data-period="last_3_months">Last 3 Months</button>
+                                            <button type="button" class="timeframe-pill-btn" data-period="last_year">Last Year</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="height: 190px; position: relative;">
+                                    <canvas id="scanStatisticsAreaChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lower Row: Quick Actions & Recent Activity -->
+                    <div class="row g-4 mb-4 animate-fade-in delay-3">
+                        <div class="col-lg-5">
+                            <div class="glass-panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i class="bi bi-lightning-charge-fill text-warning"></i>Quick Actions</div>
+                                </div>
+                                <div class="d-flex flex-column gap-2">
+                                    <a href="#website-scan" class="quick-action-card-gradient quick-action-blue nav-switch" data-view="website-scan">
+                                        <div class="d-flex align-items-center">
+                                            <div class="action-icon-pill action-icon-blue"><i class="bi bi-globe"></i></div>
+                                            <div class="action-card-text">
+                                                <div class="action-card-title">Scan Website</div>
+                                                <div class="action-card-desc">Passive HTTP headers, TLS &amp; SSRF audit &bull; <span class="text-cyan">Website Scanner</span></div>
+                                            </div>
+                                        </div>
+                                        <div class="action-arrow-circle"><i class="bi bi-arrow-right"></i></div>
+                                    </a>
+
+                                    <a href="#code-scan" class="quick-action-card-gradient quick-action-purple nav-switch" data-view="code-scan">
+                                        <div class="d-flex align-items-center">
+                                            <div class="action-icon-pill action-icon-purple"><i class="bi bi-code-slash"></i></div>
+                                            <div class="action-card-text">
+                                                <div class="action-card-title">Analyze Code</div>
+                                                <div class="action-card-desc">Multi-language SAST (Python, JS, PHP, Java) &bull; <span class="text-warning">Code Analyzer</span></div>
+                                            </div>
+                                        </div>
+                                        <div class="action-arrow-circle"><i class="bi bi-arrow-right"></i></div>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7">
+                            <div class="glass-panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i class="bi bi-clock-history text-cyan"></i>Recent Activity</div>
+                                    <a href="#history" class="text-cyan small text-decoration-none fw-semibold nav-switch" data-view="history">View All →</a>
+                                </div>
+                                <div class="d-flex flex-column" id="recentActivityList"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: Security Overview & Purple Rocket Callout -->
+                    <div class="row g-4 animate-fade-in delay-4">
+                        <div class="col-lg-6">
+                            <div class="glass-panel-card">
+                                <div class="panel-header mb-3">
+                                    <div class="panel-title"><i class="bi bi-shield-check text-cyan"></i>Security Overview</div>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="circular-progress-wrap">
+                                            <svg class="circular-progress-svg" width="68" height="68">
+                                                <circle class="circular-progress-bg" cx="34" cy="34" r="30"/>
+                                                <circle class="circular-progress-bar" id="securityGaugeCircle" cx="34" cy="34" r="30" style="stroke-dashoffset: 48.88;"/>
+                                            </svg>
+                                            <div class="circular-progress-val" id="securityGaugeVal">74%</div>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-light" style="font-size: 0.95rem;">Overall Security Score</div>
+                                            <div class="text-success small fw-semibold" id="securityPostureLabel">Moderate Posture</div>
+                                        </div>
+                                    </div>
+                                    <div class="security-badge-card">
+                                        <i class="bi bi-shield-fill-check text-cyan security-badge-icon"></i>
+                                        <div>
+                                            <div class="security-badge-heading">OWASP Top 10</div>
+                                            <div class="security-badge-value text-cyan" id="owaspRiskBadge">8 Risks Detected</div>
+                                        </div>
+                                    </div>
+                                    <div class="security-badge-card">
+                                        <i class="bi bi-graph-down text-success security-badge-icon"></i>
+                                        <div>
+                                            <div class="security-badge-heading">ML Calibration</div>
+                                            <div class="security-badge-value text-success">RF v1.0 Active</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="purple-rocket-card">
+                                <div class="rocket-icon-badge">🚀</div>
+                                <div class="rocket-text-block">
+                                    <div class="rocket-title">Test the Live SAST &amp; Web Scanners!</div>
+                                    <div class="rocket-desc">Run interactive scans directly in your browser or clone the full Flask + Bandit + ReportLab server.</div>
+                                </div>
+                                <a href="#code-scan" class="rocket-cta-btn nav-switch" data-view="code-scan">Run New Scan →</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     VIEW 2: WEBSITE SECURITY AUDITOR
+                     ========================================================= -->
+                <section id="view-website-scan" class="view-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                        <div>
+                            <h2 class="fw-bold text-light mb-1"><i class="bi bi-globe2 text-cyan me-2"></i>Website Vulnerability Scanner</h2>
+                            <p class="text-secondary small mb-0">Passive HTTP header, SSL/TLS, cookie flag, and SSRF boundary auditor (Demo Simulation)</p>
+                        </div>
+                        <button class="btn btn-outline-secondary btn-sm nav-switch" data-view="dashboard"><i class="bi bi-arrow-left me-1"></i>Back to Console</button>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="card card-cyber p-4">
+                                <h5 class="fw-bold text-light mb-3">Launch Target Audit</h5>
+                                <div class="mb-3">
+                                    <label class="form-label text-secondary small fw-bold">QUICK DEMO PRESETS</label>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="badge bg-dark border border-secondary text-secondary px-3 py-2 preset-chip web-preset" data-url="https://vulnerable-shop.example.com">vulnerable-shop.example.com</span>
+                                        <span class="badge bg-dark border border-secondary text-secondary px-3 py-2 preset-chip web-preset" data-url="https://api-gateway.example.org">api-gateway.example.org</span>
+                                        <span class="badge bg-dark border border-secondary text-secondary px-3 py-2 preset-chip web-preset" data-url="https://hardened-bank.example.net">hardened-bank.example.net</span>
+                                        <span class="badge bg-dark border border-danger text-danger px-3 py-2 preset-chip web-preset" data-url="http://169.254.169.254/latest/meta-data">Test SSRF Guard (169.254.169.254)</span>
+                                    </div>
+                                </div>
+
+                                <form id="demoWebsiteScanForm">
+                                    <div class="mb-3">
+                                        <label for="demoTargetUrl" class="form-label text-secondary small fw-bold">TARGET URL OR HOSTNAME</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-dark border-secondary text-cyan"><i class="bi bi-link-45deg"></i></span>
+                                            <input type="text" id="demoTargetUrl" class="form-control bg-dark border-secondary text-light" value="https://vulnerable-shop.example.com" required>
+                                        </div>
+                                        <div class="form-text text-secondary small">Private IP ranges (127.0.0.0/8, 10.0.0.0/8, 169.254.0.0/16) are blocked by the SSRF boundary guard.</div>
+                                    </div>
+
+                                    <div class="card bg-dark border-secondary p-3 mb-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="demoAuthConfirm" checked>
+                                            <label class="form-check-label small text-secondary" for="demoAuthConfirm">
+                                                <strong class="text-light">Authorized Scanning Affirmation:</strong> I certify that I hold permission to audit this target.
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-info text-dark fw-bold w-100 py-2">
+                                        <i class="bi bi-radar me-1"></i>Initiate Passive Security Audit
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="card card-cyber p-4 h-100">
+                                <h5 class="fw-bold text-light mb-3"><i class="bi bi-shield-check text-cyan me-2"></i>Passive Audit Modules</h5>
+                                <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 mb-0">
+                                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>HTTP Security Headers:</strong> CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy</li>
+                                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>TLS &amp; Transport:</strong> HTTPS enforcement, certificate posture, weak cipher checks</li>
+                                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Cookie Hardening:</strong> Secure, HttpOnly, SameSite attributes</li>
+                                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>SSRF Boundary Guard:</strong> Blocks loopback, private RFC1918 &amp; cloud metadata IPs</li>
+                                    <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>CVSS v3.1 + ML Calibration:</strong> Computes standardized base scores &amp; confidence</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="websiteScanResultBox" class="mt-4"></div>
+                </section>
+
+                <!-- =========================================================
+                     VIEW 3: STATIC CODE ANALYZER (SAST)
+                     ========================================================= -->
+                <section id="view-code-scan" class="view-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                        <div>
+                            <h2 class="fw-bold text-light mb-1"><i class="bi bi-file-earmark-code-fill text-warning me-2"></i>Static Application Security Testing (SAST)</h2>
+                            <p class="text-secondary small mb-0">Real client-side multi-language vulnerability pattern &amp; sink detection (Python, JS, PHP, Java)</p>
+                        </div>
+                        <button class="btn btn-outline-secondary btn-sm nav-switch" data-view="dashboard"><i class="bi bi-arrow-left me-1"></i>Back to Console</button>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="card card-cyber p-4">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                    <h5 class="fw-bold text-light mb-0">Submit Source Code</h5>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="badge bg-dark border border-secondary text-cyan px-2 py-1 preset-chip code-preset" data-lang="python">Python Preset</span>
+                                        <span class="badge bg-dark border border-secondary text-warning px-2 py-1 preset-chip code-preset" data-lang="javascript">JavaScript Preset</span>
+                                        <span class="badge bg-dark border border-secondary text-info px-2 py-1 preset-chip code-preset" data-lang="php">PHP Preset</span>
+                                    </div>
+                                </div>
+
+                                <form id="demoCodeScanForm">
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-md-7">
+                                            <label class="form-label text-secondary small fw-bold">MODULE IDENTIFIER</label>
+                                            <input type="text" id="demoCodeTargetName" class="form-control form-control-sm bg-dark border-secondary text-light" value="auth_service.py">
+                                        </div>
+                                        <div class="col-md-5">
+                                            <label class="form-label text-secondary small fw-bold">LANGUAGE</label>
+                                            <select id="demoCodeLanguage" class="form-select form-select-sm bg-dark border-secondary text-light">
+                                                <option value="python" selected>Python (.py)</option>
+                                                <option value="javascript">JavaScript (.js)</option>
+                                                <option value="php">PHP (.php)</option>
+                                                <option value="java">Java (.java)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label text-secondary small fw-bold">SOURCE CODE SNIPPET</label>
+                                        <textarea id="demoCodeSnippet" rows="11" class="form-control code-editor-area p-3"></textarea>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-warning text-dark fw-bold w-100 py-2">
+                                        <i class="bi bi-cpu-fill me-1"></i>Execute SAST &amp; ML Risk Analysis
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="card card-cyber p-4 h-100">
+                                <h5 class="fw-bold text-light mb-3"><i class="bi bi-bug-fill text-warning me-2"></i>Detected Threat Classes</h5>
+                                <div class="d-flex flex-column gap-2 small text-secondary">
+                                    <div class="p-2 rounded bg-dark border border-secondary"><strong class="text-danger">CWE-78:</strong> OS Command Injection (<code>shell=True</code>, <code>os.system</code>, <code>exec</code>)</div>
+                                    <div class="p-2 rounded bg-dark border border-secondary"><strong class="text-danger">CWE-502:</strong> Insecure Deserialization (<code>pickle.loads</code>, <code>yaml.load</code>)</div>
+                                    <div class="p-2 rounded bg-dark border border-secondary"><strong class="text-warning">CWE-89:</strong> SQL Injection via string interpolation / f-strings</div>
+                                    <div class="p-2 rounded bg-dark border border-secondary"><strong class="text-warning">CWE-798:</strong> Hardcoded API keys, JWT secrets &amp; DB passwords</div>
+                                    <div class="p-2 rounded bg-dark border border-secondary"><strong class="text-info">CWE-79 / CWE-327:</strong> DOM XSS sinks (<code>innerHTML</code>) &amp; weak hashes (MD5/SHA1)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="codeScanResultBox" class="mt-4"></div>
+                </section>
+
+                <!-- =========================================================
+                     VIEW 4: AUDIT REPORTS & EXPORTS
+                     ========================================================= -->
+                <section id="view-reports" class="view-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                        <div>
+                            <h2 class="fw-bold text-light mb-1"><i class="bi bi-file-earmark-text-fill text-cyan me-2"></i>Security Audit Reports</h2>
+                            <p class="text-secondary small mb-0">3-Tier Export: Printable Executive Audit Report, Structured JSON, and CSV Telemetry</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-cyan btn-sm" id="exportAllJsonBtn"><i class="bi bi-filetype-json me-1"></i>Export All JSON</button>
+                            <button class="btn btn-outline-success btn-sm" id="exportAllCsvBtn"><i class="bi bi-filetype-csv me-1"></i>Export All CSV</button>
+                        </div>
+                    </div>
+
+                    <div class="card card-cyber p-4">
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover align-middle mb-0 small">
+                                <thead class="text-secondary text-uppercase">
+                                    <tr>
+                                        <th>Report ID</th>
+                                        <th>Target</th>
+                                        <th>Engine Tier</th>
+                                        <th>Findings</th>
+                                        <th>Risk Score</th>
+                                        <th>Generated</th>
+                                        <th class="text-end">Export Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reportsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     VIEW 5: AI/ML INTELLIGENCE & EXPLAINABILITY
+                     ========================================================= -->
+                <section id="view-ml-intel" class="view-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                        <div>
+                            <h2 class="fw-bold text-light mb-1"><i class="bi bi-cpu-fill text-cyan me-2"></i>AI/ML Vulnerability Intelligence &amp; Explainability</h2>
+                            <p class="text-secondary small mb-0">Empirical 4-model supervised benchmark (240 balanced CVE/CWE records, 80/20 stratified split) &amp; interactive risk predictor</p>
+                        </div>
+                        <span class="badge bg-dark border border-secondary text-cyan px-3 py-2 small">
+                            <span class="healthy-pulse-dot me-2" style="display:inline-block;"></span>Champion Pipeline: Random Forest v1.0
+                        </span>
+                    </div>
+
+                    <!-- Model Benchmark Table + Bar Chart -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-lg-7">
+                            <div class="card card-cyber p-4 h-100">
+                                <h5 class="fw-bold text-light mb-3"><i class="bi bi-table text-cyan me-2"></i>Multi-Model Supervised Benchmarks</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-dark table-hover align-middle mb-0 small">
+                                        <thead class="text-secondary text-uppercase">
+                                            <tr>
+                                                <th>Algorithm</th>
+                                                <th>5-Fold CV</th>
+                                                <th>Test Acc</th>
+                                                <th>Precision</th>
+                                                <th>Recall</th>
+                                                <th>Macro F1</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="mlBenchmarkBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="card card-cyber p-4 h-100">
+                                <h5 class="fw-bold text-light mb-3"><i class="bi bi-bar-chart-line text-warning me-2"></i>Accuracy vs Macro F1</h5>
+                                <div style="height: 220px;"><canvas id="mlBenchmarkChart"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Risk Predictor -->
+                    <div class="row g-4">
+                        <div class="col-lg-6">
+                            <div class="card card-cyber p-4 h-100">
+                                <h5 class="fw-bold text-light mb-2"><i class="bi bi-sliders text-cyan me-2"></i>Live Vulnerability Risk Predictor</h5>
+                                <p class="text-secondary small mb-3">Simulate TF-IDF + One-Hot pipeline severity prediction &amp; token attribution:</p>
+                                <form id="demoMlPredictForm">
+                                    <div class="mb-3">
+                                        <label class="form-label text-light small fw-semibold">Vulnerability Title</label>
+                                        <input type="text" id="mlInputTitle" class="form-control form-control-sm bg-dark border-secondary text-light font-monospace" value="Uncontrolled subprocess command execution with shell=True">
+                                    </div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-md-7">
+                                            <label class="form-label text-light small fw-semibold">Threat Category</label>
+                                            <select id="mlInputCategory" class="form-select form-select-sm bg-dark border-secondary text-light">
+                                                <option value="Command Injection" selected>Command Injection (CWE-78)</option>
+                                                <option value="SQL Injection">SQL Injection (CWE-89)</option>
+                                                <option value="Insecure Deserialization">Insecure Deserialization (CWE-502)</option>
+                                                <option value="Hardcoded Secrets">Hardcoded Secrets (CWE-798)</option>
+                                                <option value="Cross-Site Scripting">Cross-Site Scripting (CWE-79)</option>
+                                                <option value="Missing Security Headers">Missing Security Headers (CWE-693)</option>
+                                                <option value="Information Exposure">Server Banner Exposure (CWE-200)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-5">
+                                            <label class="form-label text-light small fw-semibold">Source Scope</label>
+                                            <select id="mlInputScope" class="form-select form-select-sm bg-dark border-secondary text-light">
+                                                <option value="source_code" selected>Source Code (SAST)</option>
+                                                <option value="website">Website (DAST)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-light small fw-semibold">Technical Evidence / Description</label>
+                                        <textarea id="mlInputEvidence" rows="3" class="form-control form-control-sm bg-dark border-secondary text-light font-monospace">subprocess.Popen(f"ping -c 1 {user_host}", shell=True) enables remote code execution.</textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-cyan btn-sm fw-bold w-100">
+                                        <i class="bi bi-play-circle-fill me-1"></i>Execute ML Inference &amp; Explainability
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="card card-cyber p-4 h-100" id="mlInferenceOutput"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     VIEW 6: SCAN HISTORY & DIFF COMPARISON
+                     ========================================================= -->
+                <section id="view-history" class="view-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                        <div>
+                            <h2 class="fw-bold text-light mb-1"><i class="bi bi-clock-history text-cyan me-2"></i>Scan History &amp; Diff Comparison</h2>
+                            <p class="text-secondary small mb-0">Inspect past audits, drill into CWE findings, or compare baseline vs latest scans</p>
+                        </div>
+                    </div>
+
+                    <div class="card card-cyber p-4 mb-4">
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover align-middle mb-0 small">
+                                <thead class="text-secondary text-uppercase">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Target</th>
+                                        <th>Type</th>
+                                        <th>Risk Score</th>
+                                        <th>Posture</th>
+                                        <th>Findings</th>
+                                        <th>Timestamp</th>
+                                        <th class="text-end">Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Scan Comparison Widget -->
+                    <div class="card card-cyber p-4">
+                        <h5 class="fw-bold text-light mb-3"><i class="bi bi-intersect text-cyan me-2"></i>Scan Diff Analyzer</h5>
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label text-secondary small fw-bold">BASELINE SCAN</label>
+                                <select id="diffScanA" class="form-select form-select-sm bg-dark border-secondary text-light"></select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label text-secondary small fw-bold">CURRENT SCAN</label>
+                                <select id="diffScanB" class="form-select form-select-sm bg-dark border-secondary text-light"></select>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-outline-cyan btn-sm w-100" id="runDiffBtn">Compare</button>
+                            </div>
+                        </div>
+                        <div id="diffOutputBox"></div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Global Footer -->
+            <footer class="footer-custom py-3 text-center text-secondary small">
+                <div class="container">
+                    &copy; 2026 SecureScan AI &bull; GitHub Pages Interactive Demo &bull;
+                    <a href="https://github.com/e71230488-spec/CyberSecurity-Vulnerbility-detection-project" target="_blank" rel="noopener" class="text-cyan text-decoration-none">View Source on GitHub</a>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Finding / Scan Detail Modal -->
+    <div class="modal fade" id="scanDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content bg-dark border-secondary text-light">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold" id="modalScanTitle">Scan Inspection</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="modalScanBody"></div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <!-- Interactive Demo Engine -->
+    <script src="assets/js/demo.js"></script>
+</body>
+</html>
